@@ -121,7 +121,7 @@ Frontend prefix `/api` proxies to existing API. All IDs are UUID strings. Errors
   and two-revision upload, worker crash/retry and rotated-page browser inspection.
 - [x] Update actual contracts, root setup and CI from verified commands. State
   unmet G1 criteria honestly; no automatic human-review or release claims.
-- [ ] Push stacked PR, audit owner authorship and clean integrated worktrees.
+- [x] Push stacked PR, audit owner authorship and clean integrated worktrees.
 
 ## Main-checkout verification — November 30, 2026
 
@@ -146,3 +146,7 @@ into that store. The UI on port 5173 sees an empty real document library.
 Temporary service targets and integrated worker worktrees were cleaned up.
 G1 remains a candidate pending owner walkthrough and corpus review; text/table
 retrieval, answers and human-reviewed evaluation are not implemented.
+
+Published: [ingestion PR #2](https://github.com/rishibhansali/errata/pull/2),
+stacked on foundation PR #1 and left unmerged. Author/committer audit matches
+the owner throughout; no AI co-author trailers were added.
