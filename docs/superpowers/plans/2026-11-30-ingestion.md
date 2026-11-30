@@ -82,43 +82,67 @@ Frontend prefix `/api` proxies to existing API. All IDs are UUID strings. Errors
   artifact traversal and unavailable evidence must never expose other local files.
 
 ## Task 1: Backend ingestion
-- [ ] Document runtime/dependency/license choice before installing additions; keep
+- [x] Document runtime/dependency/license choice before installing additions; keep
   existing locks, health tests and API contract compatible. Read the PDF skill.
-- [ ] Write failing tests for upload limits/type/rights, duplicate/replay conflicts,
+- [x] Write failing tests for upload limits/type/rights, duplicate/replay conflicts,
   two revisions, pagination, invalid IDs, safe failures and atomic artifact writes.
-- [ ] Implement migrations for the G1 subset, constrained immutable records,
+- [x] Implement migrations for the G1 subset, constrained immutable records,
   filesystem artifact adapter and upload/list/job/page/region endpoints above.
-- [ ] Write failing lease/retry/crash tests, then implement a separate CLI worker
+- [x] Write failing lease/retry/crash tests, then implement a separate CLI worker
   with transactional claim, lease fencing, heartbeats, bounded retries and queue
   reconciliation. At most two active ingestion jobs; never publish partial success.
-- [ ] Add original synthetic PDFs including rotated/cropped text and malformed
+- [x] Add original synthetic PDFs including rotated/cropped text and malformed
   cases. Render/extract text regions in a bounded child process; include source
   coordinate transforms and parser/config identity. Do not claim tables extracted.
-- [ ] Run full backend tests/build plus real migrations, HTTP uploads and actual
+- [x] Run full backend tests/build plus real migrations, HTTP uploads and actual
   worker crash/restart recovery on an isolated test Compose project and alternate
   ports/volumes. Do not mutate or pause the running foundation demo services.
-- [ ] Document exact setup, worker command, migration rollback, limitations and a
+- [x] Document exact setup, worker command, migration rollback, limitations and a
   revision/hash exercise in `docs/INGESTION_BACKEND.md`; commit evidence.
 
 ## Task 2: Frontend ingestion
-- [ ] Write failing tests for metadata validation, explicit rights confirmation,
+- [x] Write failing tests for metadata validation, explicit rights confirmation,
   upload 202/duplicate 200, retry with same key, 409/413/415/422/503 failures.
-- [ ] Implement accessible upload form and document/revision selector using the
+- [x] Implement accessible upload form and document/revision selector using the
   shared contract. Never prefill an approval or human reviewer identity.
-- [ ] Write polling/cleanup/error tests and implement bounded job polling, manual
+- [x] Write polling/cleanup/error tests and implement bounded job polling, manual
   retry only when allowed, and safe recoverable API-unavailable states.
-- [ ] Write overlay coordinate tests; implement page image/text-region viewer,
+- [x] Write overlay coordinate tests; implement page image/text-region viewer,
   revision/hash label, page navigation and keyboard-accessible region selection.
   Respect image load/resize and show unreviewed extraction status. No answer UI.
-- [ ] Run complete frontend tests/build and browser visual inspection with contract
+- [x] Run complete frontend tests/build and browser visual inspection with contract
   fixtures clearly labeled as tests. Report live integration as coordinator work.
-- [ ] Document commands, interactions and limitations in `docs/INGESTION_FRONTEND.md`;
+- [x] Document commands, interactions and limitations in `docs/INGESTION_FRONTEND.md`;
   commit. No backend/infra edits and no new global dependencies.
 
 ## Task 3: Integration
-- [ ] Independently review diffs, fix findings through owning workers and integrate.
-- [ ] Run full suites/builds in main checkout, real isolated service smoke, duplicate
+- [x] Independently review diffs, fix findings through owning workers and integrate.
+- [x] Run full suites/builds in main checkout, real isolated service smoke, duplicate
   and two-revision upload, worker crash/retry and rotated-page browser inspection.
-- [ ] Update actual contracts, root setup and CI from verified commands. State
+- [x] Update actual contracts, root setup and CI from verified commands. State
   unmet G1 criteria honestly; no automatic human-review or release claims.
 - [ ] Push stacked PR, audit owner authorship and clean integrated worktrees.
+
+## Main-checkout verification — November 30, 2026
+
+65 backend tests passed against migrated isolated PostgreSQL, with no integration
+skips; 96 frontend tests and both builds passed. Real HTTP smoke covered duplicate
+replay, conflict, two revisions, worker processing and page/image/region retrieval.
+Stalled readiness returned in 2.013 seconds and recovered without probe sessions.
+The suite also covered established ingestion/heartbeat stalls, bounded admission,
+lease loss and process-group crash recovery. Test-isolation leakage was reproduced
+and fixed; repeated worker runs and the final main-checkout run passed.
+
+Browser verification used the real isolated API: synthetic PDF upload through the
+form, queued-to-needs_review processing, revision switching and rotated overlays.
+At 390px, scrollWidth equaled viewport width; the image loaded with nine selectable
+character regions and no browser errors. Synthetic actor metadata was explicitly
+labeled as test data, not human review. No benchmark or corpus review occurred.
+Migration downgrade/reapply passed only on the disposable test database.
+
+Ordinary local services now run the migrated API and continuous worker with the same
+absolute artifacts/ingestion root; no synthetic acceptance records were inserted
+into that store. The UI on port 5173 sees an empty real document library.
+Temporary service targets and integrated worker worktrees were cleaned up.
+G1 remains a candidate pending owner walkthrough and corpus review; text/table
+retrieval, answers and human-reviewed evaluation are not implemented.

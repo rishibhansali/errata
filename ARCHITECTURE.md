@@ -1,6 +1,7 @@
 # Architecture and technology decisions
 
-Status: foundation implemented (health API, status UI and local services); other
+Status: local foundation and G1 ingestion implemented (uploads, migrations, leased
+worker, rendered pages and character overlays); retrieval and reasoning
 modules remain proposed. Read [requirements](PROJECT_SPEC.md),
 [database contract](docs/SCHEMA.md) and [API contract](docs/API.md) together.
 
