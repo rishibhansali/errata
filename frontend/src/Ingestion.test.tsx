@@ -11,6 +11,12 @@ function mockApi(status = 'succeeded') {
   vi.stubGlobal('fetch', fetcher)
   return fetcher
 }
+it('sets text and URL input limits to the backend metadata bounds', () => {
+  mockApi()
+  render(<Ingestion />)
+  for (const label of ['Manufacturer', 'Part family', 'Publisher document ID', 'Document title', 'Revision label', 'Human reviewer', 'Permitted local uses']) expect(screen.getByLabelText(label)).toHaveAttribute('maxlength', '500')
+  for (const label of ['Source URL', 'Terms URL']) expect(screen.getByLabelText(label)).toHaveAttribute('maxlength', '2048')
+})
 it('shows immutable revision and keyboard-selectable regions only after the image loads', async () => {
   mockApi()
   render(<Ingestion />)

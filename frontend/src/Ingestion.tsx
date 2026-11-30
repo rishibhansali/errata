@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ApiError, parseDocuments, parseVersions, parseJob, parsePage, fieldLabels, imagePath, metadataFrom, regionStyle, request, upload } from './ingestion-api'
+import { ApiError, parseDocuments, parseVersions, parseJob, parsePage, metadataLimit, fieldLabels, imagePath, metadataFrom, regionStyle, request, upload } from './ingestion-api'
 import type { DocumentRecord, Job, Page, Version } from './ingestion-api'
 
 const message = (error: unknown) => error instanceof Error ? error.message : 'The request could not be completed.'
@@ -42,7 +42,7 @@ function UploadForm({ onUploaded }: { onUploaded: (result: Awaited<ReturnType<ty
     <form onSubmit={event => { event.preventDefault(); void submit() }}>
       <fieldset disabled={busy || success}>
         <label className="wide">PDF file<input type="file" accept=".pdf,application/pdf" required onChange={event => { changed(); setFile(event.target.files?.[0]) }} /></label>
-        {Object.entries(fieldLabels).map(([key, label]) => <label key={key}>{label}<input required maxLength={2000} type={key.endsWith('_url') ? 'url' : 'text'} value={fields[key] ?? ''} onChange={event => { changed(); setFields({ ...fields, [key]: event.target.value }) }} /></label>)}
+        {Object.entries(fieldLabels).map(([key, label]) => <label key={key}>{label}<input required maxLength={metadataLimit(key)} type={key.endsWith('_url') ? 'url' : 'text'} value={fields[key] ?? ''} onChange={event => { changed(); setFields({ ...fields, [key]: event.target.value }) }} /></label>)}
         <label>Document kind<select value={fields.kind} onChange={event => { changed(); setFields({ ...fields, kind: event.target.value }) }}><option value="datasheet">Datasheet</option><option value="manual">Manual</option><option value="erratum">Erratum</option></select></label>
         <label>Publication date (optional)<input type="date" value={fields.published_at ?? ''} onChange={event => { changed(); setFields({ ...fields, published_at: event.target.value }) }} /></label>
         <label className="rights wide"><input type="checkbox" checked={confirmed} required onChange={event => { changed(); setConfirmed(event.target.checked) }} />I confirm that the named human reviewer approved the stated local uses under the linked terms.</label>

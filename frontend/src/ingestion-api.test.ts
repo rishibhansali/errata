@@ -3,6 +3,22 @@ import { metadataFrom, upload, request, regionStyle, imagePath, parseDocuments, 
 
 export const fields = { manufacturer: 'Example', family_name: 'A', publisher_document_id: 'D1', title: 'Synthetic document', kind: 'datasheet', revision_label: 'R1', source_url: 'https://example.com/source', terms_url: 'https://example.com/terms', review_by: 'Test reviewer', permitted_uses: 'Local testing' }
 describe('ingestion contract', () => {
+  it.each(['manufacturer', 'family_name', 'publisher_document_id', 'title', 'revision_label', 'review_by', 'permitted_uses'])('enforces trimmed 1–500 character boundaries for %s', key => {
+    for (const length of [1, 499, 500]) expect(metadataFrom({ ...fields, [key]: `  ${'x'.repeat(length)}  ` }, true)).toMatchObject({ [key]: 'x'.repeat(length) })
+    expect(() => metadataFrom({ ...fields, [key]: 'x'.repeat(501) }, true)).toThrow(/500/)
+    expect(() => metadataFrom({ ...fields, [key]: '   ' }, true)).toThrow()
+  })
+  it.each(['source_url', 'terms_url'])('enforces the 2048 character URL boundary for %s', key => {
+    const prefix = 'https://example.com/'
+    for (const length of [2047, 2048]) {
+      const value = prefix + 'x'.repeat(length - prefix.length)
+      expect(metadataFrom({ ...fields, [key]: ` ${value} ` }, true)).toMatchObject({ [key]: value })
+    }
+    expect(() => metadataFrom({ ...fields, [key]: prefix + 'x'.repeat(2049 - prefix.length) }, true)).toThrow(/2048/)
+  })
+  it.each(['https://user@example.com/', 'https://user:secret@example.com/', 'https://:secret@example.com/', 'https://%75ser@example.com/'])('rejects URL credentials in %s', url => {
+    for (const key of ['source_url', 'terms_url']) expect(() => metadataFrom({ ...fields, [key]: url }, true)).toThrow(/credentials/i)
+  })
   it('requires explicit human rights confirmation and reviewer', () => {
     expect(() => metadataFrom(fields, false)).toThrow(/confirm/i)
     expect(() => metadataFrom({ ...fields, review_by: ' ' }, true)).toThrow(/review/i)

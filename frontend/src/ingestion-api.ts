@@ -47,15 +47,19 @@ export async function request<T>(path: string, options: RequestInit = {}, parse?
   finally { window.clearTimeout(timer) }
 }
 export const fieldLabels: Record<string, string> = { manufacturer: 'Manufacturer', family_name: 'Part family', publisher_document_id: 'Publisher document ID', title: 'Document title', revision_label: 'Revision label', source_url: 'Source URL', terms_url: 'Terms URL', review_by: 'Human reviewer', permitted_uses: 'Permitted local uses' }
+export const metadataLimit = (key: string) => key === 'source_url' || key === 'terms_url' ? 2048 : 500
 export function metadataFrom(fields: Record<string, string>, confirmed: boolean) {
   if (!confirmed) throw new Error('Please confirm rights approval for local use.')
   for (const [key, label] of Object.entries(fieldLabels)) {
-    if (!fields[key]?.trim() || fields[key].length > 2000) throw new Error(`${label} is required and must be at most 2,000 characters.`)
+    const value = fields[key]?.trim()
+    if (!value || Array.from(value).length > metadataLimit(key)) throw new Error(`${label} is required and must be at most ${metadataLimit(key)} characters.`)
   }
   for (const key of ['source_url', 'terms_url']) {
     let url: URL
     try { url = new URL(fields[key]) } catch { throw new Error(`${fieldLabels[key]} must be an HTTP(S) URL.`) }
     if (!['https:', 'http:'].includes(url.protocol)) throw new Error(`${fieldLabels[key]} must be an HTTP(S) URL.`)
+    if (url.username || url.password) throw new Error(`${fieldLabels[key]} must not contain credentials.`)
+    if (url.href.length > 2048) throw new Error(`${fieldLabels[key]} must be at most 2048 characters after URL normalization.`)
   }
   if (!['datasheet', 'manual', 'erratum'].includes(fields.kind)) throw new Error('Choose a document kind.')
   return { ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value.trim()).map(([key, value]) => [key, value.trim()])), rights_status: 'approved_local', retrieved_at: new Date().toISOString() }

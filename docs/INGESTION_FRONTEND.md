@@ -180,3 +180,19 @@ passed **16 Markdown files**; `git diff --check` passed. Test fixtures now use
 contract-valid UUIDs. No layout, dependencies, service configuration or setup
 requirements changed; no new browser or live backend integration claim is made.
 Independent coordinator review and combined-checkout verification remain required.
+
+## Metadata contract alignment
+
+Compared the frontend with the backend `Metadata` model via
+`git show rishibhansali/ingestion-backend:backend/src/errata/api/ingestion.py`.
+The seven required text inputs now use `maxlength=500`, and validation applies
+the 1–500 character bound after trimming. Source and terms inputs use
+`maxlength=2048`; validation checks trimmed and normalized URL length and rejects
+nonempty username/password components, including encoded usernames. Credentials
+are never included in the validation message. The backend remains authoritative.
+
+Boundary regressions failed before the change and now cover each text field at
+1/499/500/501 characters, whitespace-only input, both URLs at 2047/2048/2049
+characters, credential variants, and form attributes. `npm test` passed **96 tests**,
+`npm run build` passed, documentation checks passed, and `git diff --check` passed.
+No backend files, dependencies, endpoints or setup requirements changed.
