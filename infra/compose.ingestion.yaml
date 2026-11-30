@@ -1,0 +1,27 @@
+name: errata-ingestion-test
+services:
+  database:
+    image: pgvector/pgvector:0.8.7-pg17-trixie@sha256:89947206f52eac3a9df9b663df7e76987cbdc623be6576b3a524953d568700d7
+    environment:
+      POSTGRES_USER: errata_test
+      POSTGRES_PASSWORD: isolated_test_only
+      POSTGRES_DB: errata_ingestion_test
+    ports: ['127.0.0.1:55432:5432']
+    volumes:
+      - ingestion-db:/var/lib/postgresql/data
+      - ./init/001-vector.sql:/docker-entrypoint-initdb.d/001-vector.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U errata_test -d errata_ingestion_test']
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  queue:
+    image: valkey/valkey:8.1.5-alpine@sha256:918228e4ff7da6b3a4213cb18067f6e09d9f0503d0a08868699ba227cff71861
+    ports: ['127.0.0.1:56379:6379']
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 2s
+      timeout: 2s
+      retries: 30
+volumes:
+  ingestion-db:
