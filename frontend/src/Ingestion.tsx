@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ApiError, fieldLabels, imagePath, metadataFrom, regionStyle, request, upload } from './ingestion-api'
+import { ApiError, parseDocuments, parseVersions, parseJob, parsePage, fieldLabels, imagePath, metadataFrom, regionStyle, request, upload } from './ingestion-api'
 import type { DocumentRecord, Job, Page, Version } from './ingestion-api'
 
 const message = (error: unknown) => error instanceof Error ? error.message : 'The request could not be completed.'
@@ -69,7 +69,7 @@ function JobStatus({ version, onReady }: { version: Version; onReady: () => void
     setError(''); setJob(undefined)
     async function poll() {
       try {
-        const value = await request<Job>(`/v1/jobs/${encodeURIComponent(version.job_id)}`, { signal: controller.signal })
+        const value = await request<Job>(`/v1/jobs/${encodeURIComponent(version.job_id)}`, { signal: controller.signal }, parseJob)
         if (controller.signal.aborted) return
         if (value.version_id !== version.version_id || value.job_id !== version.job_id || !['queued', 'running', ...terminal].includes(value.status) || !Number.isFinite(value.progress) || value.progress < 0 || value.progress > 1) throw new ApiError(500)
         setJob(value)
@@ -84,7 +84,7 @@ function JobStatus({ version, onReady }: { version: Version; onReady: () => void
   async function retry() {
     setRetrying(true); setError(''); retryController.current = new AbortController()
     try {
-      await request<Job>(`/v1/jobs/${encodeURIComponent(version.job_id)}/retry`, { method: 'POST', signal: retryController.current.signal })
+      await request<Job>(`/v1/jobs/${encodeURIComponent(version.job_id)}/retry`, { method: 'POST', signal: retryController.current.signal }, parseJob)
       if (!retryController.current.signal.aborted) setCycle(value => value + 1)
     } catch (err) { if (!retryController.current.signal.aborted) setError(message(err)) }
     finally { setRetrying(false) }
@@ -108,7 +108,7 @@ function PageViewer({ version, refresh }: { version: Version; refresh: number })
   useEffect(() => {
     const controller = new AbortController()
     setPage(undefined); setError(''); setLoaded(false); setSelected('')
-    void request<Page>(`/v1/versions/${encodeURIComponent(version.version_id)}/pages/${number}`, { signal: controller.signal }).then(value => {
+    void request<Page>(`/v1/versions/${encodeURIComponent(version.version_id)}/pages/${number}`, { signal: controller.signal }, parsePage).then(value => {
       if (controller.signal.aborted) return
       if (value.version_id !== version.version_id || value.page_number !== number || !Number.isInteger(value.page_count) || value.page_count < number || value.width_pt <= 0 || value.height_pt <= 0 || !Array.isArray(value.regions)) throw new ApiError(500)
       imagePath(value.image_url)
@@ -138,6 +138,7 @@ export default function Ingestion() {
   const [cursor, setCursor] = useState<string | null>(null)
   const [requestedCursor, setRequestedCursor] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
+  const [listAttempt, setListAttempt] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [documentId, setDocumentId] = useState('')
@@ -148,19 +149,19 @@ export default function Ingestion() {
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true); setError('')
-    void request<{ items: DocumentRecord[]; next_cursor: string | null }>(`/v1/documents?limit=20${requestedCursor ? `&cursor=${encodeURIComponent(requestedCursor)}` : ''}`, { signal: controller.signal }).then(value => {
+    void request<{ items: DocumentRecord[]; next_cursor: string | null }>(`/v1/documents?limit=20${requestedCursor ? `&cursor=${encodeURIComponent(requestedCursor)}` : ''}`, { signal: controller.signal }, parseDocuments).then(value => {
       if (controller.signal.aborted) return
       if (!Array.isArray(value.items) || value.items.some(item => !Array.isArray(item.versions))) throw new ApiError(500)
       setDocuments(current => requestedCursor ? [...current, ...value.items.filter(item => !current.some(existing => existing.document_id === item.document_id))] : value.items)
       setCursor(value.next_cursor)
     }).catch(err => { if (!controller.signal.aborted) setError(message(err)) }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [reload, requestedCursor])
+  }, [reload, requestedCursor, listAttempt])
   useEffect(() => {
     setVersions([]); setVersionError('')
     if (!documentId) return
     const controller = new AbortController()
-    void request<{ items: Version[] }>(`/v1/documents/${encodeURIComponent(documentId)}/versions`, { signal: controller.signal }).then(value => {
+    void request<{ items: Version[] }>(`/v1/documents/${encodeURIComponent(documentId)}/versions`, { signal: controller.signal }, parseVersions).then(value => {
       if (controller.signal.aborted) return
       if (!Array.isArray(value.items)) throw new ApiError(500)
       setVersions(value.items)
@@ -177,7 +178,7 @@ export default function Ingestion() {
         {error && <p role="alert" className="error-note">{error}</p>}{loading && <p role="status">Loading documents…</p>}
         {!loading && !error && !documents.length && <p>No documents yet. Add an approved PDF to begin.</p>}
         <div className="document-list">{documents.map(item => <button className="secondary" aria-pressed={documentId === item.document_id} key={item.document_id} onClick={() => { setDocumentId(item.document_id); setVersionId(item.versions[0]?.version_id ?? '') }}><strong>{item.title}</strong><small>{item.manufacturer} · {item.family_name} · {item.kind}</small></button>)}</div>
-        <div className="button-row"><button className="secondary" disabled={loading} onClick={refresh}>Reload documents</button>{cursor && <button disabled={loading} onClick={() => setRequestedCursor(cursor)}>Load more documents</button>}</div>
+        <div className="button-row"><button className="secondary" disabled={loading} onClick={refresh}>Reload documents</button>{cursor && <button disabled={loading} onClick={() => { setRequestedCursor(cursor); setListAttempt(value => value + 1) }}>Load more documents</button>}</div>
       </section>
       <section className="evidence-panel" aria-labelledby="evidence-heading"><div className="section-label"><span className="section-number">03</span>EVIDENCE</div><h2 id="evidence-heading">Inspect the source.</h2>
         {versionError && <p role="alert" className="error-note">{versionError} Use Reload documents to retry.</p>}

@@ -145,3 +145,38 @@ Learning exercise: select revision A, note its ID/hash and page 2, then select B
 Explain why page navigation resets and why a revision label alone is insufficient
 to identify cited evidence. In the network inspector, compare a failed upload and
 its retry: the key and complete metadata JSON should be identical.
+
+## Independent review follow-up
+
+The two P2 findings were reproduced before fixes: the cursor retry regression
+failed to load the second page, and four malformed-response UI regressions failed
+to show recoverable errors (object values also caused React child errors).
+
+The document list now increments a separate request-attempt counter when **Load
+more documents** is clicked. Retrying an identical cursor runs the request again
+and preserves already loaded pages; it does not reset the selected revision.
+
+Successful responses pass complete consumed-shape validation before state updates:
+document fields and nested versions, UUID IDs, revision hashes, job status enum,
+stage/error strings, retryable boolean, bounded finite progress, cursor, page counts,
+finite positive dimensions, quarter-turn rotation, API-relative image paths and
+region text/IDs/coordinates/review-state strings. The contract does not enumerate
+region kinds/review-state strings, so those remain nonempty strings rather than an
+invented enum. Invalid payloads produce the existing recoverable API-response UI;
+malformed JSON is also classified as an invalid response rather than a network outage.
+No schema dependency or endpoint change was added.
+
+Additional regressions verify that switching revisions aborts both old job and page
+requests and ignores delayed responses even if a mocked transport disregards abort;
+image failure hides overlays until a refreshed image loads; and the request deadline
+aborts at 15 seconds and cleans up timers after completion. The initial deadline
+test failed because native `AbortSignal.timeout` is not driven by Vitest fake timers;
+an explicit abort-controller timer preserves the deadline and permits deterministic
+verification and cleanup. This was not evidence that native browser timeouts failed.
+
+Verification from this worktree: `npm test` passed **82 tests**;
+`npm run build` passed TypeScript/Vite; `.venv/bin/python scripts/check_docs.py`
+passed **16 Markdown files**; `git diff --check` passed. Test fixtures now use
+contract-valid UUIDs. No layout, dependencies, service configuration or setup
+requirements changed; no new browser or live backend integration claim is made.
+Independent coordinator review and combined-checkout verification remain required.
