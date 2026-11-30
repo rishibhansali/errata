@@ -67,6 +67,29 @@ Regression evaluation must use the frozen manifest/model/prompt/config versions.
 ## Repository map
 Root Markdown files contain the approved-or-proposed plan; `docs/` contains supporting
 specifications; `scripts/` contains repository tooling; `.github/` contains setup CI.
-`backend/` implements health/configuration; `frontend/` implements the status workspace;
+`backend/` implements health/configuration and local PDF ingestion;
+`frontend/` implements status, upload, revision selection and page overlays;
 `infra/` supplies local PostgreSQL/pgvector and Valkey. Other architecture modules
-remain proposed. Ingestion, retrieval and answers are not implemented yet.
+remain proposed. Retrieval and answers are not implemented yet.
+
+## Ingestion development and verification
+Follow `docs/INGESTION_BACKEND.md` and `docs/INGESTION_FRONTEND.md` for complete
+setup. Run `docker compose -f infra/compose.ingestion.yaml up -d --wait` for the
+dedicated disposable test services (ports 55432/56379). Export
+`ERRATA_DATABASE_URL=postgresql://errata_test:isolated_test_only@127.0.0.1:55432/errata_ingestion_test`,
+`ERRATA_TEST_DATABASE_URL="$ERRATA_DATABASE_URL"`,
+`ERRATA_QUEUE_URL=redis://127.0.0.1:56379/0`,
+`ERRATA_ARTIFACT_ROOT="$PWD/artifacts/ingestion-smoke"`.
+All API/worker processes must use the same absolute local artifact root so two-slot
+admission is shared. Requires POSIX flock and `/bin/ps`; Windows is unsupported.
+Run `backend/.venv/bin/alembic -c backend/alembic.ini upgrade head` before testing.
+The full backend command above requires ERRATA_TEST_DATABASE_URL; without it,
+database tests skip and the complete-suite gate has not passed. Pause/crash tests
+must only target the isolated Compose project, never the ordinary local store.
+API: `backend/.venv/bin/uvicorn errata.api.app:create_app --factory --host 127.0.0.1 --port 58000`.
+Worker: `backend/.venv/bin/python -m errata.worker` with the same environment;
+stop continuous workers while tests/smoke own their job claims.
+Smoke: `backend/.venv/bin/python backend/scripts/smoke_ingestion.py --base-url http://127.0.0.1:58000`.
+The stall smoke requires explicit `--compose-file`, `--database-url`, `--base-url`
+arguments. Never omit them or target a non-disposable database. Downgrade drops
+ingestion tables; it is only authorized for disposable test data or explicit restore.

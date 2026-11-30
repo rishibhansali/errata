@@ -12,6 +12,10 @@ jobs:
       UV_CACHE_DIR: ${{ github.workspace }}/backend/.cache/uv
       UV_PYTHON_BIN_DIR: ${{ github.workspace }}/backend/.python-bin
       UV_PYTHON_INSTALL_BIN: '0'
+      ERRATA_DATABASE_URL: postgresql://errata_test:isolated_test_only@127.0.0.1:55432/errata_ingestion_test
+      ERRATA_TEST_DATABASE_URL: postgresql://errata_test:isolated_test_only@127.0.0.1:55432/errata_ingestion_test
+      ERRATA_QUEUE_URL: redis://127.0.0.1:56379/0
+      ERRATA_ARTIFACT_ROOT: ${{ github.workspace }}/artifacts/ingestion-smoke
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,27 +27,38 @@ jobs:
           backend/.tools/bin/python -m pip install --no-cache-dir uv==0.13.10
           backend/.tools/bin/uv python install 3.12.16
           backend/.tools/bin/uv sync --project backend --locked
+      - name: Start isolated services and migrate
+        run: |
+          docker compose -f infra/compose.ingestion.yaml up -d --wait
+          backend/.venv/bin/alembic -c backend/alembic.ini upgrade head
       - run: backend/.venv/bin/python -m pytest backend/tests -q -W error
       - run: backend/.tools/bin/uv run --directory backend --locked python -m hatchling build
       - name: Real service smoke and cancellation regression
         run: |
-          docker compose --env-file infra/.env.example -f infra/compose.yaml up -d --wait
-          backend/.venv/bin/python -m uvicorn errata.api.app:create_app --factory --host 127.0.0.1 --port 8000 --env-file backend/.env.example > /tmp/errata-api.log 2>&1 &
+          backend/.venv/bin/python -m uvicorn errata.api.app:create_app --factory --host 127.0.0.1 --port 58000 > /tmp/errata-api.log 2>&1 &
           api_pid=$!
-          trap 'kill "$api_pid" || true; docker compose --env-file infra/.env.example -f infra/compose.yaml down' EXIT
+          trap 'kill "$api_pid" || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/health/live; then break; fi
+            if curl -fsS http://127.0.0.1:58000/health/live; then break; fi
             sleep 1
           done
-          backend/.venv/bin/python backend/scripts/smoke.py
-          docker compose --env-file infra/.env.example -f infra/compose.yaml stop queue
-          backend/.venv/bin/python backend/scripts/smoke.py --queue error
-          docker compose --env-file infra/.env.example -f infra/compose.yaml up -d --wait queue
-          backend/.venv/bin/python backend/scripts/smoke.py
-          docker compose --env-file infra/.env.example -f infra/compose.yaml stop database
-          backend/.venv/bin/python backend/scripts/smoke.py --database error
-          docker compose --env-file infra/.env.example -f infra/compose.yaml up -d --wait database
-          backend/.venv/bin/python backend/scripts/smoke_stall.py
+          backend/.venv/bin/python backend/scripts/smoke.py --base-url http://127.0.0.1:58000
+          docker compose -f infra/compose.ingestion.yaml stop queue
+          backend/.venv/bin/python backend/scripts/smoke.py --base-url http://127.0.0.1:58000 --queue error
+          docker compose -f infra/compose.ingestion.yaml up -d --wait queue
+          backend/.venv/bin/python backend/scripts/smoke.py --base-url http://127.0.0.1:58000
+          docker compose -f infra/compose.ingestion.yaml stop database
+          backend/.venv/bin/python backend/scripts/smoke.py --base-url http://127.0.0.1:58000 --database error
+          docker compose -f infra/compose.ingestion.yaml up -d --wait database
+          backend/.venv/bin/python backend/scripts/smoke_stall.py --compose-file infra/compose.ingestion.yaml --database-url "$ERRATA_DATABASE_URL" --base-url http://127.0.0.1:58000
+          backend/.venv/bin/python backend/scripts/smoke_ingestion.py --base-url http://127.0.0.1:58000
+      - name: Migration rollback rehearsal (disposable database only)
+        run: |
+          backend/.venv/bin/alembic -c backend/alembic.ini downgrade base
+          backend/.venv/bin/alembic -c backend/alembic.ini upgrade head
+      - name: Stop isolated services
+        if: always()
+        run: docker compose -f infra/compose.ingestion.yaml down
   frontend:
     runs-on: ubuntu-latest
     defaults:
