@@ -1,9 +1,18 @@
-# Six-week roadmap and phase acceptance
+# Delivery roadmap and phase acceptance
 
-**Plan only.** Estimated 15–20 hours/week including learning, review and contingency.
+## Accelerated execution — November 30, 2026
+Rishi authorized implementation, parallel local workers and remote PRs. The week
+labels below preserve the original effort estimates and dependency order, not
+mandatory calendar delays. Execute independent backend/frontend work together;
+advance as soon as each acceptance gate passes. Human review, real service smoke
+tests and evidence correctness remain required. No shorter completion date is yet
+measured or promised. Track the first slice in
+[the foundation plan](docs/superpowers/plans/2026-11-30-foundation.md).
+
+**Original estimate.** Estimated 15–20 hours/week including learning, review and contingency.
 Each week budgets roughly 10–12 implementation hours, 3–4 learning/review hours and
-2–4 evaluation/buffer hours. Labels count as real work. Rishi approves the plan
-before phase 1 code begins. Do not compress skipped learning into an unexplained merge.
+2–4 evaluation/buffer hours. Labels count as real work. Rishi approved starting
+phase 1 on November 30. Do not compress skipped learning into an unexplained merge.
 
 ## Phase 0 — this setup
 Deliver README, requirements, architecture/flows, schema, API, evaluation, deployment,

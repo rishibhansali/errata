@@ -1,8 +1,10 @@
 # Errata — contributor and agent instructions
 
 ## Scope and owner
-Owner: Rishi Bhansali (`rishibhansali`). Current phase: planning and repository setup only.
-Do not implement application features until Rishi approves the plan. Do not add AI/bot
+Owner: Rishi Bhansali (`rishibhansali`). Current phase: phase 1 implementation.
+Rishi authorized implementation and parallel local work through PRs on November 30, 2026.
+Follow the existing specification and acceptance gates; the six-week calendar is no minimum.
+Do not add AI/bot
 co-author trailers or contributor listings. Use the owner's configured Git identity;
 never invent attribution or rewrite existing history to change authorship.
 
