@@ -4,6 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -18,9 +20,13 @@ from starlette.exceptions import HTTPException
 
 from errata.artifacts import ArtifactStore
 from errata.db import connect
+from errata.capacity import Capacity
 from errata.pdf import InvalidPDF, parse_pdf
 
 MAX_UPLOAD = 25_000_000
+# Admission is process-shared and precedes submission, so this executor has no
+# unbounded queue of upload bodies. Future callbacks run on actual thread exit.
+INGEST_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix='errata-upload')
 
 
 class APIError(Exception):
@@ -35,21 +41,57 @@ def error_response(status, code, message, retryable=False):
 
 class UploadLimit:
     """Bound the ASGI stream before Starlette multipart spooling, even chunked."""
-    def __init__(self, app):
+    def __init__(self, app, settings):
         self.app = app
+        self.settings = settings
 
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'http' or scope['path'] != '/v1/documents' or scope['method'] != 'POST':
             return await self.app(scope, receive, send)
+        try:
+            slot = Capacity(self.settings.artifact_root).acquire()
+        except OSError:
+            return await error_response(503, 'storage_unavailable', 'Admission storage is unavailable', True)(scope, receive, send)
+        if slot is None:
+            return await error_response(503, 'ingestion_busy', 'Ingestion capacity is busy; retry later', True)(scope, receive, send)
+        cancelled = threading.Event()
+        state = scope.setdefault('state', {})
+        state['ingestion_cancelled'] = cancelled
         size = 0
+        watcher = None
+        async def watch_disconnect():
+            while True:
+                message = await receive()
+                if message['type'] == 'http.disconnect':
+                    cancelled.set()
+                    return
         async def bounded():
-            nonlocal size
+            nonlocal size, watcher
             message = await receive()
+            if message['type'] == 'http.disconnect':
+                cancelled.set()
             size += len(message.get('body', b''))
             if size > MAX_UPLOAD + 65_536:
                 raise HTTPException(413, 'Upload exceeds the size limit')
+            if message['type'] == 'http.request' and not message.get('more_body', False):
+                watcher = asyncio.create_task(watch_disconnect())
             return message
-        await self.app(scope, bounded, send)
+        try:
+            # Slow/incomplete bodies cannot reserve capacity forever.
+            async with asyncio.timeout(30):
+                await self.app(scope, bounded, send)
+        except TimeoutError:
+            await error_response(503, 'upload_timeout', 'Upload deadline exceeded; retry later', True)(scope, receive, send)
+        finally:
+            cancelled.set()
+            future = state.get('ingestion_future')
+            if future is None:
+                slot.release()
+            else:
+                future.add_done_callback(lambda _: slot.release())
+            if watcher:
+                watcher.cancel()
+                await asyncio.gather(watcher, return_exceptions=True)
 
 
 Text = Annotated[str, Field(min_length=1, max_length=500)]
@@ -98,7 +140,7 @@ def job_envelope(row):
 
 def install(app, settings):
     router = APIRouter(prefix='/v1')
-    app.add_middleware(UploadLimit)
+    app.add_middleware(UploadLimit, settings=settings)
 
     @app.exception_handler(HTTPException)
     async def http_error(request, exc):
@@ -122,7 +164,7 @@ def install(app, settings):
         return error_response(503, 'storage_unavailable', 'Artifact storage is unavailable', True)
 
     @router.post('/documents')
-    async def upload(file: UploadFile = File(), metadata: str = Form(max_length=16000),
+    async def upload(request: Request, file: UploadFile = File(), metadata: str = Form(max_length=16000),
                      idempotency_key: UUID = Header()):
         try:
             meta = Metadata.model_validate_json(metadata).model_dump(mode='json')
@@ -142,13 +184,14 @@ def install(app, settings):
                 source = Path(temporary) / 'source.pdf'
                 source.write_bytes(data)
                 try:
-                    parsed = parse_pdf(source, Path(temporary) / 'parsed', timeout=settings.parser_timeout_seconds)
+                    parsed = parse_pdf(source, Path(temporary) / 'parsed', timeout=settings.parser_timeout_seconds,
+                                       cancelled=request.state.ingestion_cancelled)
                 except InvalidPDF as exc:
                     raise APIError(415, 'invalid_pdf', str(exc)) from None
             store = ArtifactStore(settings.artifact_root)
             digest = hashlib.sha256(data).hexdigest()
             fingerprint = hashlib.sha256((digest + json.dumps(meta, sort_keys=True)).encode()).hexdigest()
-            with connect(settings) as conn:
+            with connect(settings, cancelled=request.state.ingestion_cancelled) as conn:
                 # Short global transaction serializes duplicate/key decisions, not parsing.
                 conn.execute('SELECT pg_advisory_xact_lock(71321001)')
                 prior = conn.execute('SELECT fingerprint,job_id FROM upload_keys WHERE key=%s', (idempotency_key,)).fetchone()
@@ -182,7 +225,11 @@ def install(app, settings):
                 except Exception:
                     pass
             return status, envelope(row)
-        status, result = await asyncio.to_thread(ingest)
+        future = INGEST_EXECUTOR.submit(ingest)
+        request.state.ingestion_future = future
+        wrapped = asyncio.wrap_future(future)
+        wrapped.add_done_callback(lambda done: None if done.cancelled() else done.exception())
+        status, result = await asyncio.shield(wrapped)
         return JSONResponse(status_code=status, content=result)
 
     def versions(conn, document_id):

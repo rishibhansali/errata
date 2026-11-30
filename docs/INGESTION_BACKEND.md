@@ -85,6 +85,105 @@ Expired leases are automatically reclaimed up to three attempts. Other transient
 failures require explicit local retry; permanent parser rejection cannot retry.
 No service is auto-started, migrated or reset on API import.
 
+### Review fixes: admission and stalled database transport
+
+The API now acquires one of two **local process-shared capacity slots before its
+first ASGI body read**, before multipart spooling, bytearray copying or executor
+submission. Workers acquire from the same two slots before claiming a job and keep
+their slot through processing and heartbeat cleanup. No upload admission queue
+exists: a third concurrent upload returns HTTP 503 with `error.code=ingestion_busy`
+and `retryable=true`, without reading its body. This uses the existing recoverable
+503 contract; clients should retain the same idempotency key for their later retry.
+No shared API shape changed. There is also a 30-second total admitted upload-request
+deadline, returning a retryable 503 `upload_timeout` if exceeded.
+
+Capacity uses nonblocking `flock` on two persistent files beneath
+`ERRATA_ARTIFACT_ROOT/.capacity`. Every API and worker must use **the same absolute
+artifact root on the same local filesystem**, even when started from different
+directories. Never delete/replace the slot files while any process is running.
+This is tested on macOS and designed for POSIX local filesystems, not Windows,
+distributed machines or network filesystems. The existing two durable job leases
+remain an independent database fence. Root mismatch would bypass the local shared
+capacity bound and is a configuration error.
+
+The upload executor has two threads. Slots belong to actual concurrent-future
+completion, not the lifetime of an await: request cancellation or disconnect signals
+the child to stop but does not release capacity while its thread still runs.
+The child watchdog checks cancellation between RSS samples and kills/waits for the
+child; the disconnect watcher itself is cancelled/joined on every request exit.
+The bound covers live parent processes; the previously documented parent-only
+SIGKILL/orphan-child limitation remains (process-group termination is the supported
+operator shutdown for a stuck parent). A slow disk can delay file I/O cleanup;
+capacity stays reserved rather than admitting replacement work while it is pending.
+
+All ingestion database connections now use a pinned psycopg `Connection.wait`
+override with a **two-second client deadline for the entire established connection
+use**, including query waits, pipeline flushes, commit and rollback. On expiry the
+client closes its libpq socket locally and raises a safe OperationalError; it does
+not send a cancellation request and wait for a paused server to acknowledge it.
+The three-second initial connection timeout and server-side statement/lock timeouts
+remain additional controls. No new settings, credentials or keys are required.
+Use the documented numeric loopback database address: this local transport bound
+does not claim to bound arbitrary system DNS resolution or multiple remote-address
+connection attempts. The implementation relies on the locked psycopg 3.3.9 timeout
+exception (`_WaitTimeout`); dependency upgrades must rerun the stall regressions.
+
+Heartbeat failure or locally observed lease expiry signals the parser to stop and
+prevents publication. Each artifact publication iteration also checks lease loss.
+Cleanup joins the heartbeat for at most six seconds, covering its three-second
+connection plus two-second established-I/O budget with scheduling allowance; it
+raises if that invariant is broken rather than silently claiming clean shutdown.
+The regressions verify the heartbeat operation really terminates and the thread is
+gone, not merely that a join timer fires. Closing the socket cannot immediately
+remove a server process while PostgreSQL is paused; tests verify the corresponding
+sessions disappear after unpause and that a fresh connection succeeds. An uncertain
+commit on disconnect is resolved by replaying the same idempotency key.
+
+Review reproduction and evidence (isolated port 55432 only):
+
+```sh
+export ERRATA_TEST_DATABASE_URL=postgresql://errata_test:isolated_test_only@127.0.0.1:55432/errata_ingestion_test
+backend/.venv/bin/python -m pytest backend/tests/test_resource_bounds.py -q -W error
+backend/.venv/bin/python -m pytest backend/tests/test_db_deadlines.py -q -W error
+```
+
+The initial admission regression failed because the third upload entered validation
+and did not return a busy response. With the fix, two held validations admit no
+third/fourth body; cancellation and disconnect retain their slots until actual thread
+exit, then admission recovers. Another test verifies slots across a real second
+process and verifies that a worker cannot claim while uploads occupy both slots.
+Both initial established-query and heartbeat tests timed out waiting for their
+threads while the isolated DB was paused. With client deadlines, both terminate
+locally, leave no sessions after recovery and allow a new query. A third regression
+holds the real heartbeat behind a row lock, pauses PostgreSQL, and runs a controlled
+sleeping child through the real parser watchdog: the worker kills that child, joins
+its heartbeat thread and subsequently recovers the expired job with real PDF parsing.
+Removing the lease cancellation signal reproduced its failure before restoration.
+The controlled child is a resource-lifecycle fixture, not a PDF extraction result.
+
+Coordinator-owned CI and foundation-guide caller corrections remain outside this
+worker's scope. The test pause helper only operates when the configured host, port
+and database match the dedicated ingestion Compose service; it never defaults to
+foundation ports. No foundation services were paused or changed in this review-fix
+task.
+
+Final review-fix verification: the complete backend command above passed **56/56**
+tests in 19.19 seconds with the isolated database configured; the locked hatchling
+command built both wheel and sdist; documentation checks passed for 16 Markdown
+files and `git diff --check` passed. The live HTTP ingestion smoke passed upload,
+replay, conflict, both revisions, CLI worker and page/image/region evidence; health
+smoke returned 200/ready, and isolated established-query health smoke returned 503
+in 2.012 seconds before recovering with no leaked probe sessions. No frontend files
+or shared documentation/CI were changed in this fix task.
+
+Review-fix files: `backend/src/errata/capacity.py`,
+`backend/src/errata/api/ingestion.py`, `backend/src/errata/db.py`,
+`backend/src/errata/pdf.py`, `backend/src/errata/worker.py`,
+`backend/tests/test_resource_bounds.py`, `backend/tests/test_db_deadlines.py`,
+`backend/tests/test_ingestion_db.py`, and this guide. Admission has no fairness or
+reserved worker slot: sustained uploads may delay rendering, but do not bypass the
+shared resource cap. Coordinator review and main-checkout verification remain needed.
+
 Local owner mode requires loopback binding. There is no multi-user authorization
 or public deployment support. URLs in metadata are never fetched. The uploader must
 personally supply rights approval, reviewer name and permitted uses; neither UI nor

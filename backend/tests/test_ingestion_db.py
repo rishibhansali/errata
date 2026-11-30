@@ -91,6 +91,11 @@ def test_concurrent_uploads_share_one_revision_and_two_worker_slots(configured):
         meta = metadata()
         with ThreadPoolExecutor(max_workers=4) as pool:
             responses = list(pool.map(lambda _: upload(client,meta), range(4)))
+        assert all(r.status_code in (200,202,503) for r in responses)
+        assert all(r.json()['error']['retryable'] for r in responses if r.status_code==503)
+        # Busy requests are rejected before reading bytes; retry them once the
+        # two accepted validations have exited, preserving content identity.
+        responses = [upload(client,meta) if r.status_code==503 else r for r in responses]
         assert sorted(r.status_code for r in responses) == [200,200,200,202]
         assert len({r.json()['version_id'] for r in responses}) == 1
         upload(client,metadata())

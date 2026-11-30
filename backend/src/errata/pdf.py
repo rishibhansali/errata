@@ -10,7 +10,7 @@ class InvalidPDF(ValueError):
     pass
 
 
-def parse_pdf(source: Path, output: Path, *, render=False, timeout=60, rss_limit_kb=768_000):
+def parse_pdf(source: Path, output: Path, *, render=False, timeout=60, rss_limit_kb=768_000, cancelled=None):
     output.mkdir(parents=True, exist_ok=True)
     with subprocess.Popen(
             [sys.executable, '-m', 'errata.pdf_child', str(source.resolve()),
@@ -20,6 +20,8 @@ def parse_pdf(source: Path, output: Path, *, render=False, timeout=60, rss_limit
         deadline = time.monotonic() + timeout
         try:
             while child.poll() is None:
+                if cancelled is not None and cancelled.is_set():
+                    raise InvalidPDF('PDF processing was cancelled')
                 if time.monotonic() >= deadline:
                     raise InvalidPDF('PDF processing exceeded its time limit')
                 # RSS watchdog also works on macOS, where RLIMIT_AS is unreliable.

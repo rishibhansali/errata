@@ -9,15 +9,20 @@ from uuid import uuid4, uuid5, NAMESPACE_URL
 from psycopg.types.json import Jsonb
 from errata.artifacts import ArtifactStore
 from errata.db import connect
+from errata.capacity import Capacity
 from errata.jobs import claim, fail, heartbeat
 from errata.pdf import InvalidPDF, parse_pdf
 from errata.settings import Settings
 
 
-def publish(settings, job, manifest, output):
+def publish(settings, job, manifest, output, *, cancelled=None):
     store = ArtifactStore(settings.artifact_root)
-    keys = {p['page_number']: store.put((output / f"{p['page_number']}.png").read_bytes()) for p in manifest['pages']}
-    with connect(settings) as conn:
+    keys = {}
+    for page in manifest['pages']:
+        if cancelled and cancelled.is_set():
+            return False
+        keys[page['page_number']] = store.put((output / f"{page['page_number']}.png").read_bytes())
+    with connect(settings, cancelled=cancelled) as conn:
         owned = conn.execute("SELECT id FROM jobs WHERE id=%s AND lease_token=%s AND status='running' AND lease_until>now() FOR UPDATE", (job['id'],job['lease_token'])).fetchone()
         if not owned:
             return False
@@ -36,21 +41,45 @@ def publish(settings, job, manifest, output):
 
 
 def run_once(settings):
+    slot = Capacity(settings.artifact_root).acquire()
+    if slot is None:
+        return False
+    try:
+        return process_once(settings)
+    finally:
+        slot.release()
+
+
+def process_once(settings):
     job = claim(settings)
     if not job:
         return False
     stop = threading.Event()
+    lost = threading.Event()
+    class LeaseGuard:
+        deadline = time.monotonic() + settings.lease_seconds
+
+        def is_set(self):
+            return lost.is_set() or time.monotonic() >= self.deadline
+    guard = LeaseGuard()
     def maintain():
         while not stop.wait(settings.lease_seconds / 3):
             try:
-                if not heartbeat(settings, job):
+                if guard.is_set() or not heartbeat(settings, job):
+                    lost.set()
                     return
+                # Do not revive local work that already observed lease expiry.
+                if guard.is_set():
+                    lost.set()
+                    return
+                guard.deadline = time.monotonic() + settings.lease_seconds
             except Exception:
+                lost.set()
                 return
-    thread = threading.Thread(target=maintain, daemon=True)
+    thread = threading.Thread(target=maintain, name='errata-heartbeat')
     thread.start()
     try:
-        with connect(settings) as conn:
+        with connect(settings, cancelled=guard) as conn:
             version = conn.execute('SELECT artifact_key FROM document_versions WHERE id=%s', (job['version_id'],)).fetchone()
         store = ArtifactStore(settings.artifact_root)
         # Verify content address before passing an original to the parser.
@@ -60,15 +89,22 @@ def run_once(settings):
             source = directory / 'source.pdf'
             source.write_bytes(raw)
             output = directory / 'rendered'
-            manifest = parse_pdf(source,output,render=True,timeout=settings.parser_timeout_seconds)
-            publish(settings,job,manifest,output)
+            manifest = parse_pdf(source,output,render=True,timeout=settings.parser_timeout_seconds,cancelled=guard)
+            if not guard.is_set():
+                publish(settings,job,manifest,output,cancelled=guard)
     except InvalidPDF:
-        fail(settings,job,False)
+        if not guard.is_set():
+            fail(settings,job,False)
     except Exception:
-        fail(settings,job,True)
+        if not guard.is_set():
+            fail(settings,job,True)
     finally:
         stop.set()
-        thread.join()
+        # At most the 3-second connect deadline plus 2-second local I/O
+        # deadline remains; this joins the actual stopped operation/thread.
+        thread.join(timeout=6)
+        if thread.is_alive():
+            raise RuntimeError('heartbeat exceeded its database cleanup deadline')
     return True
 
 
