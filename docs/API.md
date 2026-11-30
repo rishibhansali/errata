@@ -1,7 +1,7 @@
 # API specification
 
-Proposed `/v1` REST API. No endpoints exist yet. Pydantic models will generate
-OpenAPI during implementation. UUID IDs, UTC timestamps, versioned JSON contracts.
+The local `/v1` ingestion API is implemented; query/snapshot endpoints remain
+proposed. FastAPI generates OpenAPI. UUID IDs, UTC timestamps, versioned JSON contracts.
 Local mode binds loopback; network mode requires authenticated access. Public demo
 is read-only against a curated corpus; ingestion requires owner credentials.
 
@@ -19,6 +19,28 @@ is read-only against a curated corpus; ingestion requires owner credentials.
 | GET /v1/snapshots | cursor, limit | published snapshot manifests, enabled modalities |
 | GET /health/live | none | process health, no secret/service detail |
 | GET /health/ready | none | ready only when required DB/cache/index snapshot available |
+
+### Implemented ingestion contract
+The exact envelopes and required metadata are in the
+[ingestion plan](superpowers/plans/2026-11-30-ingestion.md#shared-contract-local-single-owner-mode).
+`GET /v1/versions/{version_id}/pages/{page_number}/image` serves stored PNG bytes.
+Pages are one-based and regions use rotation-corrected normalized top-left boxes.
+Current extraction yields unreviewed character regions, not tables or paragraphs.
+Completed jobs report `needs_review`; no automatic human approval occurs.
+
+Text metadata fields have 1–500 characters after trimming; provenance URLs are
+HTTP(S), at most 2048 normalized characters, with no username/password. Metadata
+JSON is at most 16000 characters. Uploads require explicit `approved_local` rights
+and reviewer/permitted-use information. URLs are stored, never fetched. Hash dedup
+is scoped to the same document identity; old revision metadata remains immutable.
+Idempotency keys are retained indefinitely in this single-owner implementation.
+
+Two process-shared slots bound upload and worker processing; busy admission returns
+a retryable 503 before reading the request body. API and workers must share one
+absolute artifact root. Body-plus-processing deadline is 30 seconds, with separate
+parser budgets documented in [backend setup](INGESTION_BACKEND.md). Readiness checks
+database/vector and queue only; it does not certify migration or retrieval readiness.
+Ingestion is local single-owner mode, not an authenticated multi-user service.
 
 Default upload limits to validate in phase 1: 25 MB, 200 pages/document, 2 ingestion
 jobs and 3 query requests concurrently; longer manuals need explicit offline import

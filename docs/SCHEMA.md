@@ -1,7 +1,27 @@
 # Database schema specification
 
-Proposed PostgreSQL schema, not executed migrations. IDs are UUIDs; timestamps are
+The full engine schema below is proposed. Migration `0001` implements the G1 subset
+described here. IDs are UUIDs; timestamps are
 UTC `timestamptz`. Foreign keys are explicit. Artifacts remain outside PostgreSQL.
+
+## Implemented G1 subset
+`documents` embeds manufacturer/family name and uniquely identifies a publisher
+document within that pair; no separate families table exists yet.
+`document_versions` stores immutable revision/hash/artifact/metadata/page count,
+unique per document and hash. `upload_keys` binds UUID replay keys to canonical
+request fingerprints and jobs. `jobs` stores status, stage/progress, attempt count,
+UUID lease token, expiry and heartbeat; attempts are capped at three.
+`extraction_runs` identifies parser/config per version. `pages` uses one-based
+page_number, render key, dimensions and rotation; `regions` stores character text,
+normalized boxes, source coordinate transforms and `unreviewed` state.
+
+Publication inserts run/pages/regions and final job status in a single fenced
+transaction. Database triggers reject updates to versions, runs, pages and regions.
+Content-addressed artifacts precede database references, so crashes may leave
+unreferenced files but do not publish partial evidence. No garbage collection or
+deletion workflow exists yet. Other tables below remain unimplemented.
+See [migration/setup/rollback](INGESTION_BACKEND.md) for exact commands; downgrade
+is destructive and only appropriate for disposable test data or an approved restore.
 
 ```mermaid
 erDiagram

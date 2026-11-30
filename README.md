@@ -6,7 +6,7 @@
 
 A planned multimodal technical intelligence engine for datasheets, manuals and errata.
 
-**Local foundation implemented · Ingestion and answers pending · No benchmark results**
+**Local PDF ingestion implemented · Retrieval and answers pending · No benchmark results**
 
 [Product specification](PROJECT_SPEC.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Evaluation](EVALUATION.md)
 
@@ -53,12 +53,16 @@ flowchart LR
 
 ## Project status
 
-The local foundation includes a FastAPI health API, an accessible React workspace,
-locked dependencies and loopback-only PostgreSQL/pgvector and Valkey services.
-The UI shows actual dependency status, including unavailable services and retry.
-There is no document ingestion, application schema, retrieval, question answering,
-downloaded corpus or reviewed evaluation dataset yet. This is a prerequisite to
-roadmap gate G1, not a completed MVP.
+The local application supports validated PDF uploads, immutable revisions,
+idempotent retries, durable leased processing, rendered pages and text-character
+overlays. The React workspace shows actual service/job status and lets you inspect
+revision IDs, hashes and unreviewed evidence. PostgreSQL/pgvector and Valkey run
+locally; dependencies and runtimes are locked.
+
+This is a G1 candidate verified with original synthetic PDFs, not a completed MVP.
+There is no paragraph/table extraction, retrieval, question answering, downloaded
+manufacturer corpus or reviewed evaluation dataset. Processing finishes as
+`needs_review`; it never grants human review automatically.
 
 Implementation is authorized and proceeds in parallel through reviewable PRs.
 The original six-week schedule estimates effort, not mandatory delays: each phase
@@ -115,6 +119,18 @@ for bootstrapping, network access for initial downloads, Docker with Compose run
 and free loopback ports 5432, 6379, 8000 and 5173. No provider keys or cloud account
 are needed. Copy the backend and infra environment examples once and keep their
 database credentials consistent; the frontend needs no environment variables.
+
+For ingestion, also follow [migration, worker and artifact setup](docs/INGESTION_BACKEND.md)
+and [upload/evidence UI](docs/INGESTION_FRONTEND.md). Apply Alembic migrations and
+run the separate worker with the API's same database URL and absolute local artifact
+root. Two process-shared slots bound upload/render work. The current implementation
+requires POSIX file locks and `/bin/ps` (verified on macOS; Linux runs in CI).
+Use a PDF you have permission to process and supply its provenance and rights
+metadata. No credentials or approval are prefilled in the upload form.
+
+Acceptance tests use a separate **disposable** database on 55432/56379 and API on
+58000. They reset test ingestion tables and pause services; never point those tests
+at your ordinary document store. Setup, rollback and all settings are in the guides.
 
 Start Compose, the API on port 8000, then the UI on port 5173. Open
 http://127.0.0.1:5173. The guides include complete test/build commands, service

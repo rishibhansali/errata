@@ -5,6 +5,7 @@ lock, and always unpauses/rolls back. Run only against this local development DB
 """
 
 import concurrent.futures
+import argparse
 import subprocess
 import time
 
@@ -14,9 +15,14 @@ from smoke import request
 
 
 def main():
-    compose = ["docker", "compose", "--env-file", "infra/.env.example", "-f", "infra/compose.yaml"]
-    url = "postgresql://errata:errata-local-only@127.0.0.1:5432/errata"
-    base = "http://127.0.0.1:8000"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--compose-file', required=True)
+    parser.add_argument('--database-url', required=True)
+    parser.add_argument('--base-url', required=True)
+    args = parser.parse_args()
+    compose = ["docker", "compose", "--env-file", "infra/.env.example", "-f", args.compose_file]
+    url = args.database_url
+    base = args.base_url
     with psycopg.connect(url) as blocker, psycopg.connect(url, autocommit=True) as monitor:
         with concurrent.futures.ThreadPoolExecutor() as executor:
             paused = False

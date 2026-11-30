@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
+import Ingestion from './Ingestion'
 
 type Checks = { database: 'ok' | 'error'; queue: 'ok' | 'error' }
 type State = { kind: 'checking' | 'ready' | 'degraded' | 'offline' | 'invalid'; checks?: Checks; checkedAt?: Date }
 const messages = {
   checking: ['Checking dependencies', 'Connecting to your local API and checking its dependencies.'],
-  ready: ['Dependencies ready', 'The API reports that the database and queue are available. Product workflows are still pending.'],
+  ready: ['Dependencies ready', 'The API reports that the database and queue are available. Document processing is tracked separately below.'],
   degraded: ['Dependencies need attention', 'The API is reachable, but a dependency is unavailable. Start or restore the affected service, then retry.'],
   offline: ['Cannot reach the API', 'The connection failed or timed out. Start the local backend, check your connection, then retry.'],
   invalid: ['Unexpected API response', 'The server did not return a valid readiness report. Check the backend and proxy setup, then retry.'],
@@ -61,7 +62,7 @@ export default function App() {
       <span className="local-tag"><span aria-hidden="true">◉</span> Local development</span>
     </header>
     <main id="workspace" tabIndex={-1}>
-      <div className="intro"><p className="eyebrow">FOUNDATION / 01</p><h1>Start with the evidence.</h1><p className="lede">A workspace for technical answers you can trace back to their source.<br className="desktop-break" /> First, connect the local services that will support it.</p></div>
+      <div className="intro"><p className="eyebrow">DOCUMENT INGESTION / 01</p><h1>Start with the evidence.</h1><p className="lede">A workspace for technical answers you can trace back to their source.<br className="desktop-break" /> Add an approved source, then inspect its immutable revision.</p></div>
       <section className={`status-panel ${state.kind}`} aria-labelledby="status-heading">
         <div className="section-label"><span className="section-number">01</span><span>WORKSPACE STATUS</span><span className="live-label">Live API check</span></div>
         <div className="status-main">
@@ -76,10 +77,7 @@ export default function App() {
         </div>
         <details className="setup"><summary>Local startup checklist</summary><ol><li>Start the database and queue using the backend setup guide.</li><li>Start the API on <code>127.0.0.1:8000</code> with its database and queue configuration.</li><li>Keep this frontend running on <code>127.0.0.1:5173</code>, then refresh status.</li></ol><p>Setup commands: <code>docs/FOUNDATION_BACKEND.md</code> and <code>docs/FOUNDATION_FRONTEND.md</code> in the repository. No frontend keys are needed.</p></details>
       </section>
-      <div className="workspace-grid">
-        <section className="pending-panel" aria-labelledby="documents-heading"><div className="section-label"><span className="section-number">02</span><span>DOCUMENTS</span><span className="pending-tag">Ingestion pending</span></div><div className="empty-icon" aria-hidden="true">▤</div><h2 id="documents-heading">Your sources belong here.</h2><p>Document ingestion is not implemented yet. Upload validation, immutable revisions and processing status are the next foundation steps.</p><div className="panel-foot">No documents available in this foundation.</div></section>
-        <section className="pending-panel" aria-labelledby="evidence-heading"><div className="section-label"><span className="section-number">03</span><span>EVIDENCE</span><span className="pending-tag">Evidence pending</span></div><div className="empty-icon" aria-hidden="true">⌖</div><h2 id="evidence-heading">Every claim needs a source.</h2><p>Answers and cited page regions will appear here once ingestion and retrieval are implemented. No evidence has been loaded.</p><div className="panel-foot">Question answering is not available yet.</div></section>
-      </div>
+      <Ingestion />
       <footer><span>Built around provenance, conditions and revision identity.</span><span>Phase 1 · Local foundation</span></footer>
     </main>
   </>

@@ -9,6 +9,13 @@ tests and evidence correctness remain required. No shorter completion date is ye
 measured or promised. Track the first slice in
 [the foundation plan](docs/superpowers/plans/2026-11-30-foundation.md).
 
+Foundation PR #1 is open with passing CI. The next
+[ingestion slice](docs/superpowers/plans/2026-11-30-ingestion.md) implements a G1
+candidate: local uploads, immutable revisions, fenced worker recovery and rendered
+character overlays. Main-checkout verification passed 65 backend and 96 frontend
+tests, both builds and real isolated HTTP/browser smoke. This is synthetic-fixture
+verification; manufacturer corpus selection and human evidence review remain open.
+
 **Original estimate.** Estimated 15–20 hours/week including learning, review and contingency.
 Each week budgets roughly 10–12 implementation hours, 3–4 learning/review hours and
 2–4 evaluation/buffer hours. Labels count as real work. Rishi approved starting

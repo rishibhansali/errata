@@ -239,7 +239,7 @@ docker compose --env-file infra/.env.example -f infra/compose.yaml stop database
 backend/.venv/bin/python backend/scripts/smoke.py --database error
 docker compose --env-file infra/.env.example -f infra/compose.yaml up -d --wait database
 backend/.venv/bin/python backend/scripts/smoke.py
-backend/.venv/bin/python backend/scripts/smoke_stall.py
+backend/.venv/bin/python backend/scripts/smoke_stall.py --compose-file infra/compose.yaml --database-url postgresql://errata:errata-local-only@127.0.0.1:5432/errata --base-url http://127.0.0.1:8000
 ```
 
 Observed PostgreSQL **17.12** on aarch64, vector extension **0.8.7**, and Valkey
@@ -276,3 +276,9 @@ all 25 tests using the backend interpreter; the documented locked Hatchling buil
 produced both archives, documentation checks passed, and `git diff --check` passed.
 No global changes, runtime reinstallation, frontend edits, push or PR occurred.
 The remaining gate is coordinator verification of the combined main tree.
+
+## Current regression isolation
+The foundation smoke record above is historical. For ongoing stall/crash testing,
+use only the dedicated disposable ingestion Compose target and explicit arguments
+in [ingestion setup](INGESTION_BACKEND.md). Never pause an ordinary document store.
+The stall script no longer accepts omitted targets.
