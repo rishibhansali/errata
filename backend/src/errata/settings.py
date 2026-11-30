@@ -1,4 +1,5 @@
 from urllib.parse import urlsplit
+from pathlib import Path
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -9,6 +10,9 @@ class Settings(BaseSettings):
 
     database_url: SecretStr | None = None
     queue_url: SecretStr | None = None
+    artifact_root: Path = Path('artifacts/ingestion')
+    parser_timeout_seconds: float = Field(default=60, gt=0, le=300)
+    lease_seconds: int = Field(default=30, ge=3, le=600)
     probe_timeout_seconds: float = Field(default=2, gt=0, le=10, allow_inf_nan=False)
 
     @field_validator("database_url", "queue_url")

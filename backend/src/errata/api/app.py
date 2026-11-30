@@ -18,6 +18,8 @@ def create_app(
 ) -> FastAPI:
     settings = settings if settings is not None else Settings()
     app = FastAPI(title="Errata", version="0.1.0")
+    from errata.api.ingestion import install
+    install(app, settings)
 
     @app.get("/health/live")
     async def live():
