@@ -1,0 +1,7 @@
+.tools/
+.python/
+.python-bin/
+.cache/
+.venv/
+dist/
+*.egg-info/
