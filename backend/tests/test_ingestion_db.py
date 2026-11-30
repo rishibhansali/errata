@@ -21,11 +21,8 @@ def metadata(**changes):
 
 
 @pytest.fixture
-def configured(tmp_path):
-    url = os.environ.get('ERRATA_TEST_DATABASE_URL')
-    if not url:
-        pytest.skip('requires isolated real PostgreSQL; see INGESTION_BACKEND.md')
-    return Settings(database_url=url, artifact_root=tmp_path, lease_seconds=3)
+def configured(tmp_path,disposable_database):
+    return Settings(database_url=disposable_database,queue_url=None,artifact_root=tmp_path,lease_seconds=3)
 
 
 def upload(client, meta, data=None, key=None):

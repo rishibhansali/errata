@@ -246,6 +246,62 @@ Only use the integration tests with a dedicated disposable database. They create
 records, expire leases, kill a worker process group and test immutable-update
 rejection. Do not point them at your personal document store.
 
+Pytest now clears ambient `ERRATA_*` application exports (retaining only
+`ERRATA_TEST_DATABASE_URL`) and libpq `PG*` overrides for each test, with a fresh
+temporary artifact root. Environment configuration tests explicitly set their own
+values. The missing-database regression explicitly supplies `database_url=None`
+and `queue_url=None`, so exporting the API configuration cannot turn it into a real
+upload. These fixtures affect pytest only, not the application or smoke scripts.
+
+Every database test uses one common function-scoped disposable-database fixture.
+It truncates the seven G1 ingestion tables **before and after each test**, including
+failure teardown, preventing queued/expired jobs from an earlier test or previous
+suite run from being claimed by the next test. It leaves the persistent Docker
+volume, Alembic version, extensions, unrelated tables and artifact files intact.
+The explicit qualified TRUNCATE list does not use CASCADE; unexpected references
+fail safely rather than deleting unrelated data. Test artifacts use temporary
+directories rather than the exported API artifact store.
+
+Before any reset connection, the URL must be exactly PostgreSQL at `127.0.0.1:55432`,
+database `errata_ingestion_test`, user `errata_test`, without query or fragment
+overrides. The password must be in the URL; ambient libpq password/host settings
+are not used. Reset connections pin the numeric host address, port, user and
+database again and verify the connected database/user identity before truncating.
+An unsafe configured target fails the test setup instead of being silently skipped.
+A session advisory lock rejects overlapping test runs; run this suite serially,
+without xdist, and stop any API/continuous worker using the disposable DB first.
+The suite has exclusive ownership of **test records** on that exact target while
+running. No foundation database or personal document store is reset.
+
+This fixes a reproduced environment/state leak: with all documented API exports
+present and the existing test volume, the pre-fix suite produced 48 passes and
+8 failures, including the missing-database upload returning 202 and later workers
+claiming unrelated queued jobs. The safe-target rejection cases are unit regressions;
+a real-DB regression confirms queued jobs are removed and the migration stays intact.
+Reproduce repeated verification without removing volumes or rerunning migrations:
+
+```sh
+export ERRATA_DATABASE_URL=postgresql://errata_test:isolated_test_only@127.0.0.1:55432/errata_ingestion_test
+export ERRATA_TEST_DATABASE_URL="$ERRATA_DATABASE_URL"
+export ERRATA_QUEUE_URL=redis://127.0.0.1:56379/0
+export ERRATA_ARTIFACT_ROOT="$PWD/artifacts/ingestion-smoke"
+export ERRATA_PROBE_TIMEOUT_SECONDS=2
+export ERRATA_PARSER_TIMEOUT_SECONDS=60
+export ERRATA_LEASE_SECONDS=30
+backend/.venv/bin/python -m pytest backend/tests -q -W error
+backend/.venv/bin/python -m pytest backend/tests -q -W error
+```
+
+Verified both consecutive runs against the same existing volume with those exports:
+**65 passed in 19.61s**, then **65 passed in 19.17s**. No volume removal or migration
+reset occurred between the reproduction and successful runs. Backend wheel/sdist,
+documentation checks (16 Markdown files), and `git diff --check` also passed.
+Isolation-fix files are `backend/tests/conftest.py`,
+`backend/tests/db_test_support.py`, `backend/tests/test_test_isolation.py`,
+`backend/tests/test_ingestion.py`, `backend/tests/test_ingestion_db.py`,
+`backend/tests/test_db_deadlines.py`, and this guide. Application source and shared
+API contracts are unchanged; root/CI configuration remains coordinator-owned.
+
 ```sh
 export ERRATA_TEST_DATABASE_URL="$ERRATA_DATABASE_URL"
 backend/.venv/bin/python -m pytest backend/tests -q -W error

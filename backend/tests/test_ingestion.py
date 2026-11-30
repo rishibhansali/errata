@@ -157,7 +157,7 @@ def test_page_limit_and_truncated_pdf(tmp_path):
 
 def test_safe_missing_database_failure(tmp_path):
     from test_ingestion_db import metadata,upload
-    with TestClient(create_app(Settings(artifact_root=tmp_path))) as client:
+    with TestClient(create_app(Settings(database_url=None,queue_url=None,artifact_root=tmp_path))) as client:
         response=upload(client,metadata())
         assert response.status_code==503
         assert response.json()['error']['retryable'] is True
