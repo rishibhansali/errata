@@ -5,6 +5,45 @@ on:
 permissions:
   contents: read
 jobs:
+  backend:
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON_INSTALL_DIR: ${{ github.workspace }}/backend/.python
+      UV_CACHE_DIR: ${{ github.workspace }}/backend/.cache/uv
+      UV_PYTHON_BIN_DIR: ${{ github.workspace }}/backend/.python-bin
+      UV_PYTHON_INSTALL_BIN: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install locked local runtime and dependencies
+        run: |
+          python -m venv backend/.tools
+          backend/.tools/bin/python -m pip install --no-cache-dir uv==0.13.10
+          backend/.tools/bin/uv python install 3.12.16
+          backend/.tools/bin/uv sync --project backend --locked
+      - run: backend/.venv/bin/python -m pytest backend/tests -q -W error
+      - run: backend/.tools/bin/uv run --directory backend --locked python -m hatchling build
+      - name: Real service smoke and cancellation regression
+        run: |
+          docker compose --env-file infra/.env.example -f infra/compose.yaml up -d --wait
+          backend/.venv/bin/python -m uvicorn errata.api.app:create_app --factory --host 127.0.0.1 --port 8000 --env-file backend/.env.example > /tmp/errata-api.log 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" || true; docker compose --env-file infra/.env.example -f infra/compose.yaml down' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health/live; then break; fi
+            sleep 1
+          done
+          backend/.venv/bin/python backend/scripts/smoke.py
+          docker compose --env-file infra/.env.example -f infra/compose.yaml stop queue
+          backend/.venv/bin/python backend/scripts/smoke.py --queue error
+          docker compose --env-file infra/.env.example -f infra/compose.yaml up -d --wait queue
+          backend/.venv/bin/python backend/scripts/smoke.py
+          docker compose --env-file infra/.env.example -f infra/compose.yaml stop database
+          backend/.venv/bin/python backend/scripts/smoke.py --database error
+          docker compose --env-file infra/.env.example -f infra/compose.yaml up -d --wait database
+          backend/.venv/bin/python backend/scripts/smoke_stall.py
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -6,7 +6,7 @@
 
 A planned multimodal technical intelligence engine for datasheets, manuals and errata.
 
-**Planning & repository setup · No application implemented · No benchmark results**
+**Local foundation implemented · Ingestion and answers pending · No benchmark results**
 
 [Product specification](PROJECT_SPEC.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Evaluation](EVALUATION.md)
 
@@ -53,13 +53,16 @@ flowchart LR
 
 ## Project status
 
-This repository currently contains the full planning package, a local documentation
-environment, an example configuration and documentation CI. It does **not** contain
-an API, frontend, database implementation, downloaded corpus, reviewed evaluation
-questions or trained models. The complete plan is ready for owner review before coding.
+The local foundation includes a FastAPI health API, an accessible React workspace,
+locked dependencies and loopback-only PostgreSQL/pgvector and Valkey services.
+The UI shows actual dependency status, including unavailable services and retry.
+There is no document ingestion, application schema, retrieval, question answering,
+downloaded corpus or reviewed evaluation dataset yet. This is a prerequisite to
+roadmap gate G1, not a completed MVP.
 
-The six-week plan targets a local-first MVP for one developer working about 15–20
-hours/week. A text/table end-to-end slice comes first. Assisted graph digitization,
+Implementation is authorized and proceeds in parallel through reviewable PRs.
+The original six-week schedule estimates effort, not mandatory delays: each phase
+advances when its acceptance checks pass. Assisted graph digitization,
 revision reasoning and visual retrieval are staged behind measurable gates; the
 full research release may extend beyond six weeks.
 
@@ -69,7 +72,7 @@ full research release may extend beyond six weeks.
 |---|---|
 | [PROJECT_SPEC.md](PROJECT_SPEC.md) | PRD, SRS, requirement IDs, MVP/stretch scope and acceptance expectations |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System/data-flow diagrams, alternatives, stack decisions and planned modules |
-| [ROADMAP.md](ROADMAP.md) | Six weeks of milestones, learning time, scope gates and phase acceptance |
+| [ROADMAP.md](ROADMAP.md) | Delivery milestones, learning time, scope gates and phase acceptance |
 | [EVALUATION.md](EVALUATION.md) | 100-question review plan, three benchmark arms, metrics, judge and CI strategy |
 | [Database schema](docs/SCHEMA.md) | Entities, relationships, spatial conventions, indexes and migrations |
 | [API specification](docs/API.md) | Proposed endpoints, request/response contracts and error semantics |
@@ -103,7 +106,21 @@ complete Errata pipeline on the same frozen sources. Report retrieval quality,
 numerical/unit accuracy, citation support, faithfulness, abstention, latency and
 cost—with raw runs and limitations. A partial pipeline will be labeled as partial.
 
-## Start with the documentation
+## Run locally
+
+Follow [backend setup](docs/FOUNDATION_BACKEND.md) and
+[frontend setup](docs/FOUNDATION_FRONTEND.md) for the exact verified commands.
+Both use project-local runtimes and locked dependencies. Requirements are Python
+for bootstrapping, network access for initial downloads, Docker with Compose running,
+and free loopback ports 5432, 6379, 8000 and 5173. No provider keys or cloud account
+are needed. Copy the backend and infra environment examples once and keep their
+database credentials consistent; the frontend needs no environment variables.
+
+Start Compose, the API on port 8000, then the UI on port 5173. Open
+http://127.0.0.1:5173. The guides include complete test/build commands, service
+stop/recovery smoke and a small readiness-versus-liveness learning exercise.
+
+To check just the documentation:
 
 ```bash
 git clone https://github.com/rishibhansali/errata.git
@@ -113,8 +130,8 @@ python3 -m venv .venv
 ```
 
 The checker uses Python's standard library and needs no installed packages. The
-setup environment was verified with Python 3.14.0; the application runtime will be
-selected during the dependency compatibility phase. This command checks required
+setup environment was verified with Python 3.14.0; the backend uses Python 3.12.16
+and the frontend uses Node 24.22.3. This command checks required
 planning files, local file links and closed code fences; it does not test an app,
 validate external URLs or render Mermaid diagrams.
 
@@ -128,8 +145,8 @@ sessions will explain the concept, walk through the code, demonstrate tests and
 leave a small hands-on exercise. Vector databases, retrieval tradeoffs, numerical
 reasoning and deployment will each be taught through the project's own code.
 
-The [learning plan](docs/LEARNING.md) makes that agreement explicit. The next step
-is to review the scope and roadmap together, then start the first small coding slice.
+The [learning plan](docs/LEARNING.md) makes that agreement explicit. Start with the
+service-stop exercise in the setup guides; schema, upload and ingestion come next.
 
 ## Source rights and project license
 

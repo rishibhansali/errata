@@ -1,7 +1,8 @@
 # Errata — product and software requirements
 
-**Status:** proposed plan, November 24, 2026. Owner: Rishi Bhansali.
-Application implementation requires owner review. Nothing here is a measured result.
+**Status:** implementation authorized November 30, 2026. Owner: Rishi Bhansali.
+The original scope estimate below is not a calendar minimum. Acceptance gates
+remain required. Nothing here is a measured benchmark result.
 
 ## Product requirements (PRD)
 

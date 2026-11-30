@@ -12,14 +12,25 @@ never invent attribution or rewrite existing history to change authorship.
 The local documentation environment was
 created with `python3 -m venv .venv`; its interpreter is Python 3.14.0. Use
 `.venv/bin/python scripts/check_docs.py` for the repository documentation checks.
-CI uses Python 3.14. No application test suite or application build exists yet.
-Do not describe documentation checks as application tests or a working app.
+Documentation CI uses Python 3.14. Application checks are separate below.
+Do not describe documentation checks as application tests.
 
 On a fresh clone: `python3 -m venv .venv`, then run the documentation command above.
 No pip installation is needed for documentation. Do not hunt for interpreters.
-Planned application runtime: Python 3.12, subject to the dependency compatibility
-spike in phase 1; install it through an explicitly documented local runtime workflow
-before recreating the environment. Document the verified command here when chosen.
+Backend runtime: project-local Python 3.12.16 managed by uv 0.13.10. Preserve the
+root docs venv. From root run `python3 -m venv backend/.tools`, then
+`backend/.tools/bin/python -m pip install --no-cache-dir uv==0.13.10`.
+Set `UV_PYTHON_INSTALL_DIR="$PWD/backend/.python"`,
+`UV_CACHE_DIR="$PWD/backend/.cache/uv"`,
+`UV_PYTHON_BIN_DIR="$PWD/backend/.python-bin"`, `UV_PYTHON_INSTALL_BIN=0`
+as exported environment variables in each shell. Run
+`backend/.tools/bin/uv python install 3.12.16` and
+`backend/.tools/bin/uv sync --project backend --locked`.
+Tests: `backend/.venv/bin/python -m pytest backend/tests -q -W error`.
+Build: `backend/.tools/bin/uv run --directory backend --locked python -m hatchling build`.
+Full service setup, environment variables and smoke commands are documented in
+`docs/FOUNDATION_BACKEND.md`. Docker Desktop must be running; service ports are
+5432/6379 and API port is 8000. Use a dedicated local database for stall smoke.
 Frontend runtime: project-local Node 24.22.3 with bundled npm 11.19.1 and a committed
 `frontend/package-lock.json`. Follow the exact archive download, SHA-256 verification
 and extraction commands in `docs/FOUNDATION_FRONTEND.md`. On macOS arm64, from root,
@@ -46,10 +57,9 @@ All dependencies must be project-local; never install globally.
 - Update environment details here when rediscovered and record architecture decisions.
 
 ## Verification and definition of done
-For this documentation-only phase run the documentation check from the main tree and
-inspect rendered Markdown/diagrams where available. For future application changes,
-run the complete application test suite AND build from main after integration; record
-exact commands here as soon as they exist. Config/env/service changes also require a
+Run the documentation check and both backend/frontend suites and builds from the
+main checkout after integration. Inspect browser rendering for UI changes.
+Config/env/service changes also require a
 real non-mocked smoke test. Report blockers honestly; never substitute mocked checks
 for actual connectivity. List all user setup requirements, including existing ones.
 Regression evaluation must use the frozen manifest/model/prompt/config versions.
@@ -57,4 +67,6 @@ Regression evaluation must use the frozen manifest/model/prompt/config versions.
 ## Repository map
 Root Markdown files contain the approved-or-proposed plan; `docs/` contains supporting
 specifications; `scripts/` contains repository tooling; `.github/` contains setup CI.
-Product directories in ARCHITECTURE.md are proposed, not implemented.
+`backend/` implements health/configuration; `frontend/` implements the status workspace;
+`infra/` supplies local PostgreSQL/pgvector and Valkey. Other architecture modules
+remain proposed. Ingestion, retrieval and answers are not implemented yet.

@@ -1,6 +1,7 @@
 # Architecture and technology decisions
 
-Status: proposed; no services are running. Read [requirements](PROJECT_SPEC.md),
+Status: foundation implemented (health API, status UI and local services); other
+modules remain proposed. Read [requirements](PROJECT_SPEC.md),
 [database contract](docs/SCHEMA.md) and [API contract](docs/API.md) together.
 
 ## Alternatives

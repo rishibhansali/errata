@@ -58,37 +58,37 @@ No credentials or exception details in responses. Bound dependency timeouts.
 - No secrets, document content or raw dependency errors in browser responses.
 
 ## Task 1: Backend and services
-- [ ] Check current upstream package compatibility and licenses; document selected
+- [x] Check current upstream package compatibility and licenses; document selected
   runtime workflow before installing it locally. Preserve the root docs venv.
-- [ ] Write failing tests for liveness, readiness success/failure/timeouts and
+- [x] Write failing tests for liveness, readiness success/failure/timeouts and
   settings validation in `backend/tests/`.
-- [ ] Implement an app factory in `backend/src/errata/api/`, settings and bounded
+- [x] Implement an app factory in `backend/src/errata/api/`, settings and bounded
   real database/queue probes. Produce dependency locks and backend build metadata.
-- [ ] Add loopback-only Compose services in `infra/`, choosing a Redis-compatible
+- [x] Add loopback-only Compose services in `infra/`, choosing a Redis-compatible
   distribution after inspecting license terms. Add health checks and local config.
-- [ ] Run backend tests and package build. Boot services and API, verify real HTTP
+- [x] Run backend tests and package build. Boot services and API, verify real HTTP
   readiness and degraded dependency behavior; report Docker absence as a blocker.
-- [ ] Document exact setup/test/build/smoke commands and a dependency matrix in
+- [x] Document exact setup/test/build/smoke commands and a dependency matrix in
   `docs/FOUNDATION_BACKEND.md`. Commit and report evidence.
 
 ## Task 2: Frontend
-- [ ] Select a compatible local Node workflow and pinned React/TypeScript/Vite
+- [x] Select a compatible local Node workflow and pinned React/TypeScript/Vite
   dependencies; document upstream compatibility and license sources.
-- [ ] Write tests for readiness success, 503, unavailable server and retry.
-- [ ] Implement an accessible application shell in `frontend/src/` with real API
+- [x] Write tests for readiness success, 503, unavailable server and retry.
+- [x] Implement an accessible application shell in `frontend/src/` with real API
   status, useful startup instructions and honest pending ingestion/evidence areas.
   Do not add fake upload, question or answer interactions.
-- [ ] Build production assets and run tests; check browser rendering if available.
-- [ ] Document local setup/test/build in `docs/FOUNDATION_FRONTEND.md`; commit.
+- [x] Build production assets and run tests; check browser rendering if available.
+- [x] Document local setup/test/build in `docs/FOUNDATION_FRONTEND.md`; commit.
 
 ## Task 3: Integration and PR
-- [ ] Review worker diffs and resolve contract issues before per-worker merges.
-- [ ] Update root development commands, README status and CI from verified results.
-- [ ] Run documentation checks, complete backend/frontend tests and builds from
+- [x] Review worker diffs and resolve contract issues before per-worker merges.
+- [x] Update root development commands, README status and CI from verified results.
+- [x] Run documentation checks, complete backend/frontend tests and builds from
   the main checkout. Run real service/API smoke and inspect the UI.
 - [ ] Audit authors/trailers and tracked files, push the feature branch and open a
   PR as the owner. Keep blockers and incomplete G1 items explicit.
-- [ ] Remove integrated worker worktrees/branches after workers have stopped.
+- [x] Remove integrated worker worktrees/branches after workers have stopped.
 
 ## Learning exercise
 Run liveness and readiness requests, stop the queue service, then repeat. Explain
@@ -99,3 +99,15 @@ Finish G1 with schema migrations, immutable uploads, durable jobs and permitted
 synthetic PDF fixtures. Then parallelize extraction/retrieval and evidence UI work
 against reviewed contracts, followed by G3 answer validation. G4–G6 retain their
 human review and measured evaluation prerequisites regardless of calendar speed.
+
+## Main-checkout verification — November 30, 2026
+
+Backend: 25 tests passed with warnings as errors; wheel and source builds passed.
+Frontend: 9 tests and production build passed after locked installation.
+Documentation checks and diff whitespace checks passed. Real Compose smoke verified
+200 readiness, independent queue/database 503 failures and recovery. The established
+paused-query regression returned 503 in 2.015 seconds with live=200, then recovered
+with no remaining probe sessions. Browser inspection showed Dependencies ready
+through the actual frontend proxy. Both worker branches were merged independently
+with merge commits, and their workers and worktrees were released/removed.
+No G1 completion or question-answering capability is claimed.
