@@ -62,7 +62,8 @@ Psycopg's binary wheel bundles libpq and avoids system package installation;
 redistribution must preserve applicable dependency notices. This table is a
 direct-dependency review, not an exhaustive transitive license audit.
 Compose pins multi-platform image digests retrieved from Docker Hub's tag API;
-image download, architecture support and initialization still need live smoke.
+image download, arm64 execution and fresh-volume initialization passed the follow-up
+live smoke recorded below.
 
 ## Code path and decisions
 
@@ -76,7 +77,9 @@ fail startup. No `.env` is loaded implicitly; the launch command names it explic
 `probes.py` opens short-lived async connections. PostgreSQL must authenticate and
 find the installed vector extension; Valkey must acknowledge PING. Each probe has
 a timeout (default 2 seconds, valid range greater than 0 through 10), plus driver
-timeouts and no queue retries. Connections close on success or failure. This costs
+timeouts and no queue retries. A cancelled database probe closes its disposable
+connection before cancelling its shielded query task, avoiding Psycopg's additional
+cooperative cancellation waits. Connections close on success or failure. This costs
 one connection per check and avoids pool lifecycle complexity before real workload
 exists. Responses expose only `ok`/`error`, never exceptions or credentials.
 
@@ -166,7 +169,7 @@ Then change the timeout in your local backend environment and restart the API;
 explain why a timeout is different from a connection refusal. Restore the queue
 and verify readiness returns 200 without restarting the API.
 
-## Execution record
+## Initial execution record (before Docker startup)
 
 - Clean branch before edits: `rishibhansali/foundation-backend`, base `3db533e`.
 - Docker CLI 29.6.2 exists; daemon initially unavailable at desktop-linux socket.
@@ -196,3 +199,80 @@ and verify readiness returns 200 without restarting the API.
 - Proposed root AGENTS/CI updates: preserve Python 3.14 docs venv, add the local
   uv/3.12.16 workflow, locked sync, test/build commands above, and run real service
   smoke using Compose. Root files were not edited. No root ignore changes needed.
+
+## Independent frontend review — November 30, 2026
+
+Reviewed commit `86ac90ce808c624c504e5e559a7356c51d3c1a2f` through `git show`
+in the backend worktree against Task 2 and the shared HTTP contract; no frontend
+files were edited, installed or executed in this follow-up.
+
+**No actionable correctness, security or coverage findings.** Reviewed
+`frontend/src/App.tsx` request cancellation, timeout, retry, status validation,
+secret-safe messages and pending workflows; `frontend/vite.config.ts` loopback
+binding and `/api` rewriting for dev and preview; tests, CSS/accessibility markup,
+runtime instructions, package metadata and lockfile. All 144 resolved lock entries
+use the npm registry and include integrity hashes. The sole install-script entry
+is optional fsevents, already disclosed by the frontend author.
+
+The nine frontend tests cover the required success, degraded, unavailable and
+retry cases plus invalid response, stale status and timeout behavior. Proxy-status
+unit cases mock fetch, so they are not independent end-to-end proxy verification;
+the author's separate real proxy smoke is recorded in the frontend guide. This
+review does not replace coordinator tests/build or browser integration verification.
+
+## Follow-up live service verification — November 30, 2026
+
+Docker Desktop became available (Engine 29.6.2). Using the same existing local
+runtime and example environment files, these commands passed against the pinned
+images and fresh persistent volumes:
+
+```sh
+docker compose --env-file infra/.env.example -f infra/compose.yaml up -d --wait
+backend/.venv/bin/python -m uvicorn errata.api.app:create_app --factory --host 127.0.0.1 --port 8000 --env-file backend/.env.example
+# In another terminal:
+backend/.venv/bin/python backend/scripts/smoke.py
+docker compose --env-file infra/.env.example -f infra/compose.yaml stop queue
+backend/.venv/bin/python backend/scripts/smoke.py --queue error
+docker compose --env-file infra/.env.example -f infra/compose.yaml up -d --wait queue
+backend/.venv/bin/python backend/scripts/smoke.py
+docker compose --env-file infra/.env.example -f infra/compose.yaml stop database
+backend/.venv/bin/python backend/scripts/smoke.py --database error
+docker compose --env-file infra/.env.example -f infra/compose.yaml up -d --wait database
+backend/.venv/bin/python backend/scripts/smoke.py
+backend/.venv/bin/python backend/scripts/smoke_stall.py
+```
+
+Observed PostgreSQL **17.12** on aarch64, vector extension **0.8.7**, and Valkey
+PING **PONG**. Initial readiness was 200 with both checks `ok` in 0.035 seconds.
+Stopping queue produced 503 with only queue `error` in 0.008 seconds; restoring it
+returned 200 in 0.007 seconds. Stopping database produced 503 with only database
+`error` in 0.004 seconds; restoring it returned 200 in 0.019 seconds. Every smoke
+checks liveness 200 before and after readiness. The API recovers without restarting.
+
+The coordinator requested an established-query stall regression. The new
+`backend/scripts/smoke_stall.py` holds a transaction lock on `pg_extension`, waits
+until the real readiness query is blocked on that lock, then pauses the database
+container. Its `finally` unpauses the container and rolls back the lock; it checks
+liveness during the pause, exact degraded JSON, recovery and absence of leftover
+probe sessions. Run this script **only** with this local Compose instance, the
+example credentials, port 8000 and default 2-second timeout. It temporarily prevents
+database work; do not use it against a shared or production database.
+
+Before the fix the regression failed: readiness took **12.019 seconds**, due to
+Psycopg's two additional five-second cancellation waits after the configured
+deadline. `probes.py` now shields the query from immediate cancellation, closes
+the dedicated connection on cancellation, then cancels and awaits the query task.
+After the fix the same real regression passed at **2.015 seconds**, liveness stayed
+200, recovery returned 200, and no probe sessions remained. This is a measured
+deadline plus event-loop/OS scheduling overhead, not a hard real-time guarantee;
+the regression allows one second of scheduling margin (under 3 seconds total).
+It must be rerun on driver upgrades. No connection pool or reusable transaction
+is involved; aborting this read-only disposable probe loses no application writes.
+
+The previous Docker blocker is resolved. Services are left healthy with data
+volumes preserved for coordinator integration; the worker-started API is stopped.
+After the cancellation fix, `python -m pytest backend/tests -q -W error` passed
+all 25 tests using the backend interpreter; the documented locked Hatchling build
+produced both archives, documentation checks passed, and `git diff --check` passed.
+No global changes, runtime reinstallation, frontend edits, push or PR occurred.
+The remaining gate is coordinator verification of the combined main tree.
