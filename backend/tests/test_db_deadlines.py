@@ -1,6 +1,5 @@
 """Explicit isolated transport stalls; never targets the foundation services."""
 from concurrent.futures import ThreadPoolExecutor
-import os
 import subprocess
 import time
 
@@ -12,15 +11,8 @@ from errata.settings import Settings
 
 
 @pytest.fixture
-def isolated():
-    url=os.environ.get('ERRATA_TEST_DATABASE_URL')
-    if not url:
-        pytest.skip('requires isolated migrated PostgreSQL')
-    from urllib.parse import urlsplit
-    parsed=urlsplit(url)
-    if parsed.hostname!='127.0.0.1' or parsed.port!=55432 or parsed.path!='/errata_ingestion_test':
-        pytest.skip('pause tests require the dedicated ingestion Compose target')
-    return Settings(database_url=url)
+def isolated(disposable_database,tmp_path):
+    return Settings(database_url=disposable_database,queue_url=None,artifact_root=tmp_path)
 
 
 @pytest.mark.parametrize('heartbeat', [False,True])
