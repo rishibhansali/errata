@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi } from 'vitest'
 import App from './App'
 
+vi.mock('./Ingestion', () => ({ default: () => <div>Ingestion workspace</div> }))
+
 const ready = { status: 'ready', checks: { database: 'ok', queue: 'ok' } }
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
@@ -12,14 +14,13 @@ describe('workspace readiness', () => {
     render(<App />)
     expect(await screen.findByRole('heading', { name: 'Cannot reach the API' })).toBeVisible()
   })
-  it('shows real readiness and keeps product features explicitly pending', async () => {
+  it('shows real readiness alongside the ingestion workspace', async () => {
     const fetcher = vi.fn().mockResolvedValue(reply(ready))
     vi.stubGlobal('fetch', fetcher)
     render(<App />)
     expect(await screen.findByRole('heading', { name: 'Dependencies ready' })).toBeVisible()
     expect(fetcher).toHaveBeenCalledWith('/api/health/ready', expect.objectContaining({ signal: expect.any(AbortSignal), cache: 'no-store' }))
-    expect(screen.getByText('Ingestion pending')).toBeVisible()
-    expect(screen.getByText('Evidence pending')).toBeVisible()
+    expect(screen.getByText('Ingestion workspace')).toBeVisible()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
   it('distinguishes a reachable API with a failed dependency (503)', async () => {
