@@ -86,7 +86,7 @@ No credentials or exception details in responses. Bound dependency timeouts.
 - [x] Update root development commands, README status and CI from verified results.
 - [x] Run documentation checks, complete backend/frontend tests and builds from
   the main checkout. Run real service/API smoke and inspect the UI.
-- [ ] Audit authors/trailers and tracked files, push the feature branch and open a
+- [x] Audit authors/trailers and tracked files, push the feature branch and open a
   PR as the owner. Keep blockers and incomplete G1 items explicit.
 - [x] Remove integrated worker worktrees/branches after workers have stopped.
 
@@ -111,3 +111,7 @@ with no remaining probe sessions. Browser inspection showed Dependencies ready
 through the actual frontend proxy. Both worker branches were merged independently
 with merge commits, and their workers and worktrees were released/removed.
 No G1 completion or question-answering capability is claimed.
+
+Published for review: [foundation PR #1](https://github.com/rishibhansali/errata/pull/1).
+PR remains unmerged. GitHub author is rishibhansali; all commits use the configured
+owner identity without co-author trailers.
