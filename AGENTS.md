@@ -9,7 +9,7 @@ co-author trailers or contributor listings. Use the owner's configured Git ident
 never invent attribution or rewrite existing history to change authorship.
 
 ## Dev Environment
-No application dependencies are installed. The local documentation environment was
+The local documentation environment was
 created with `python3 -m venv .venv`; its interpreter is Python 3.14.0. Use
 `.venv/bin/python scripts/check_docs.py` for the repository documentation checks.
 CI uses Python 3.14. No application test suite or application build exists yet.
@@ -20,8 +20,13 @@ No pip installation is needed for documentation. Do not hunt for interpreters.
 Planned application runtime: Python 3.12, subject to the dependency compatibility
 spike in phase 1; install it through an explicitly documented local runtime workflow
 before recreating the environment. Document the verified command here when chosen.
-Frontend runtime and lockfiles will be selected in phase 1; do not install Node
-packages before then. All dependencies must be project-local; never install globally.
+Frontend runtime: project-local Node 24.22.3 with bundled npm 11.19.1 and a committed
+`frontend/package-lock.json`. Follow the exact archive download, SHA-256 verification
+and extraction commands in `docs/FOUNDATION_FRONTEND.md`. On macOS arm64, from root,
+set `export PATH="$PWD/frontend/.runtime/node-v24.22.3-darwin-arm64/bin:$PATH"`, then
+`cd frontend` and run `npm ci`, `npm test`, `npm run build`. Run npm inside frontend
+so its cache stays project-local. `npm run dev` starts loopback port 5173.
+All dependencies must be project-local; never install globally.
 
 ## Working agreement
 - Explain the concept, tradeoffs and relevant code path before each implementation slice.
