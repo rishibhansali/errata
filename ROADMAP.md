@@ -16,6 +16,14 @@ character overlays. Main-checkout verification passed 65 backend and 96 frontend
 tests, both builds and real isolated HTTP/browser smoke. This is synthetic-fixture
 verification; manufacturer corpus selection and human evidence review remain open.
 
+Phase-2 preparation is recorded in [retrieval preparation](docs/RETRIEVAL_PREPARATION.md)
+and [corpus candidates](docs/CORPUS_CANDIDATES.md). The next engineering dependency
+is deterministic passage grouping with source-character membership, followed by
+immutable snapshots and hybrid retrieval. Table extraction remains a separate
+experiment. Eight manufacturer documents are candidates only: rights review,
+acquisition, historical revision pairs and supported graph examples are unverified.
+These research documents do not mark G2 complete or install models.
+
 **Original estimate.** Estimated 15–20 hours/week including learning, review and contingency.
 Each week budgets roughly 10–12 implementation hours, 3–4 learning/review hours and
 2–4 evaluation/buffer hours. Labels count as real work. Rishi approved starting
