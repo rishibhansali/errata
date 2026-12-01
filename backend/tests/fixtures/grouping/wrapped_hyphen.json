@@ -1,0 +1,132 @@
+{
+  "name": "wrapped_hyphen",
+  "description": "A visible line-end hyphen followed by noise on the next line. Keep low- and noise source tokens verbatim; do not dehyphenate.",
+  "provenance": {
+    "origin": "original_handcrafted_geometry",
+    "review_status": "unreviewed",
+    "vendor_content": false
+  },
+  "page": {
+    "version_id": "d304c971-3c67-5dd3-a5eb-023df7755bfa",
+    "page_id": "b043b420-7ff1-5f55-a7f8-0f255d5b2727",
+    "extraction_run_id": "7a4c6da4-6af8-5bee-88e5-dbd4a1e59c94",
+    "page_number": 1,
+    "width_pt": 612,
+    "height_pt": 792,
+    "regions": [
+      {
+        "region_id": "2adcf70f-37fa-5a0f-9b01-b36d01cc983d",
+        "text": "l",
+        "kind": "text",
+        "bbox": [
+          0.09803921568627451,
+          0.09090909090909091,
+          0.10620915032679738,
+          0.10353535353535354
+        ]
+      },
+      {
+        "region_id": "586310e2-117b-5f59-9a7b-79a86ecc4f4f",
+        "text": "o",
+        "kind": "text",
+        "bbox": [
+          0.10784313725490197,
+          0.09090909090909091,
+          0.11601307189542484,
+          0.10353535353535354
+        ]
+      },
+      {
+        "region_id": "edbf1bda-e7a7-597a-b218-a38c6075c074",
+        "text": "w",
+        "kind": "text",
+        "bbox": [
+          0.11764705882352941,
+          0.09090909090909091,
+          0.12581699346405228,
+          0.10353535353535354
+        ]
+      },
+      {
+        "region_id": "a1c15d7c-66a0-5d6f-9b57-d3b616c2738f",
+        "text": "-",
+        "kind": "text",
+        "bbox": [
+          0.12745098039215685,
+          0.09090909090909091,
+          0.13562091503267973,
+          0.10353535353535354
+        ]
+      },
+      {
+        "region_id": "719651d7-6575-519f-9b0c-ce2d9c0b6492",
+        "text": "n",
+        "kind": "text",
+        "bbox": [
+          0.09803921568627451,
+          0.1111111111111111,
+          0.10620915032679738,
+          0.12373737373737374
+        ]
+      },
+      {
+        "region_id": "0288f2c9-e54c-56b4-b8df-a55c078dc3e8",
+        "text": "o",
+        "kind": "text",
+        "bbox": [
+          0.10784313725490197,
+          0.1111111111111111,
+          0.11601307189542484,
+          0.12373737373737374
+        ]
+      },
+      {
+        "region_id": "4403efb8-4943-5518-bc9f-e15737c8190b",
+        "text": "i",
+        "kind": "text",
+        "bbox": [
+          0.11764705882352941,
+          0.1111111111111111,
+          0.12581699346405228,
+          0.12373737373737374
+        ]
+      },
+      {
+        "region_id": "e1d8241c-223a-5cc9-a937-a0e7855254dc",
+        "text": "s",
+        "kind": "text",
+        "bbox": [
+          0.12745098039215685,
+          0.1111111111111111,
+          0.13562091503267973,
+          0.12373737373737374
+        ]
+      },
+      {
+        "region_id": "edc915d5-0f5a-5c1a-8eb0-b6a2bef823d1",
+        "text": "e",
+        "kind": "text",
+        "bbox": [
+          0.13725490196078433,
+          0.1111111111111111,
+          0.1454248366013072,
+          0.12373737373737374
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "must_preserve_tokens": [
+      "l",
+      "o",
+      "w",
+      "-",
+      "n",
+      "o",
+      "i",
+      "s",
+      "e"
+    ],
+    "must_not_share_unit": []
+  }
+}

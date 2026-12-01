@@ -48,9 +48,12 @@ it('polls active jobs, stops on unmount and never overlaps requests', async () =
   expect(fetcher).toHaveBeenCalledTimes(count)
 })
 it('offers manual recovery for unavailable document lists without showing private errors', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('private detail')))
+  let rejectRequest!: (reason: Error) => void
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((_resolve, reject) => { rejectRequest = reject })))
   render(<Ingestion />)
-  expect(await screen.findByRole('button', { name: 'Reload documents' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Reload documents' })).toBeDisabled()
+  await act(async () => { rejectRequest(new Error('private detail')) })
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Reload documents' })).toBeEnabled())
   expect(screen.queryByText('private detail')).not.toBeInTheDocument()
 })
 it('loads the complete revision list instead of treating the library summary as authoritative', async () => {

@@ -72,6 +72,15 @@ specifications; `scripts/` contains repository tooling; `.github/` contains setu
 `infra/` supplies local PostgreSQL/pgvector and Valkey. Other architecture modules
 remain proposed. Retrieval and answers are not implemented yet.
 
+## Evidence grouping
+Read-only local command: `backend/.venv/bin/python -m errata.grouping_cli
+--version-id UUID --page-number 1`. Requires `ERRATA_DATABASE_URL`, migrated
+PostgreSQL and an already ingested page; use the complete ingestion setup below
+to create that evidence. The command itself needs no queue, models or new packages.
+It emits unreviewed derived JSON without database writes. See
+`docs/GROUPING_ENGINE.md` for thresholds, bounds and limitations. Grouping is not
+retrieval or table interpretation; model-token chunking and snapshots remain pending.
+
 ## Ingestion development and verification
 Follow `docs/INGESTION_BACKEND.md` and `docs/INGESTION_FRONTEND.md` for complete
 setup. Run `docker compose -f infra/compose.ingestion.yaml up -d --wait` for the
