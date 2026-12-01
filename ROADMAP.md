@@ -24,6 +24,12 @@ experiment. Eight manufacturer documents are candidates only: rights review,
 acquisition, historical revision pairs and supported graph examples are unverified.
 These research documents do not mark G2 complete or install models.
 
+The [grouping slice](docs/superpowers/plans/2026-11-30-grouping.md) adds a read-only
+page command and deterministic, unreviewed text units with original character
+membership. Its [engine guide](docs/GROUPING_ENGINE.md) records conservative layout
+limits; [independent fixtures](docs/GROUPING_FIXTURES.md) exercise synthetic cases.
+Immutable storage/snapshots, model-token chunking and hybrid retrieval remain next.
+
 **Original estimate.** Estimated 15–20 hours/week including learning, review and contingency.
 Each week budgets roughly 10–12 implementation hours, 3–4 learning/review hours and
 2–4 evaluation/buffer hours. Labels count as real work. Rishi approved starting
