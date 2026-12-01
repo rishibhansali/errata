@@ -1,0 +1,22 @@
+{
+  "name": "empty_page",
+  "description": "Valid original portrait geometry with no text regions. Output must contain no invented text or source membership.",
+  "provenance": {
+    "origin": "original_handcrafted_geometry",
+    "review_status": "unreviewed",
+    "vendor_content": false
+  },
+  "page": {
+    "version_id": "74c95bc7-7093-56bd-9dc9-006b9939cccc",
+    "page_id": "a97abd80-e068-5da6-914e-6c09c5090835",
+    "extraction_run_id": "e763f543-3b54-53b8-96b4-de016a75e62f",
+    "page_number": 1,
+    "width_pt": 612,
+    "height_pt": 792,
+    "regions": []
+  },
+  "expected": {
+    "must_preserve_tokens": [],
+    "must_not_share_unit": []
+  }
+}
