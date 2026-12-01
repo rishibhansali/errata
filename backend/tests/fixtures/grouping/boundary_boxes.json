@@ -1,0 +1,53 @@
+{
+  "name": "boundary_boxes",
+  "description": "Positive-area boxes at exact normalized boundaries zero and one, in opposite corners. Preserve both and do not join distant corners.",
+  "provenance": {
+    "origin": "original_handcrafted_geometry",
+    "review_status": "unreviewed",
+    "vendor_content": false
+  },
+  "page": {
+    "version_id": "0303f33c-7061-5a7f-9d5f-a60e9b505f4e",
+    "page_id": "108f7bfd-786b-56e5-b5cc-477b8dd92c07",
+    "extraction_run_id": "d21b0c6f-a3af-5a14-bd0a-9f6fa6f50478",
+    "page_number": 1,
+    "width_pt": 612,
+    "height_pt": 792,
+    "regions": [
+      {
+        "region_id": "6b5e6d14-8279-5fe9-b427-5238c91839c3",
+        "text": "T",
+        "kind": "text",
+        "bbox": [
+          0.0,
+          0.0,
+          0.00980392156862745,
+          0.012626262626262626
+        ]
+      },
+      {
+        "region_id": "3ef7bb2e-dfe0-5a74-b1ef-2df62a2a9b4c",
+        "text": "B",
+        "kind": "text",
+        "bbox": [
+          0.9901960784313726,
+          0.9873737373737373,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "must_preserve_tokens": [
+      "T",
+      "B"
+    ],
+    "must_not_share_unit": [
+      [
+        "6b5e6d14-8279-5fe9-b427-5238c91839c3",
+        "3ef7bb2e-dfe0-5a74-b1ef-2df62a2a9b4c"
+      ]
+    ]
+  }
+}

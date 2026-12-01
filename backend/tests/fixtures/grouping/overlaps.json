@@ -1,0 +1,133 @@
+{
+  "name": "overlaps",
+  "description": "Coincident conflicting glyphs X and Y have identical positive-area boxes. Preserve both source identities but do not combine their ambiguous reading order.",
+  "provenance": {
+    "origin": "original_handcrafted_geometry",
+    "review_status": "unreviewed",
+    "vendor_content": false
+  },
+  "page": {
+    "version_id": "df6e694d-ccbd-5b0f-880c-316f20dbe0eb",
+    "page_id": "674445bc-aa96-5310-a7ac-024be1d15bb9",
+    "extraction_run_id": "90187ab7-6aed-5b0a-abaf-397401974043",
+    "page_number": 1,
+    "width_pt": 612,
+    "height_pt": 792,
+    "regions": [
+      {
+        "region_id": "b9c00e7b-0a77-5a5c-8adf-642bcc7c1c1e",
+        "text": "X",
+        "kind": "text",
+        "bbox": [
+          0.16339869281045752,
+          0.12626262626262627,
+          0.17647058823529413,
+          0.1414141414141414
+        ]
+      },
+      {
+        "region_id": "20d8529e-ac7a-5375-babb-5590edd6ad48",
+        "text": "Y",
+        "kind": "text",
+        "bbox": [
+          0.16339869281045752,
+          0.12626262626262627,
+          0.17647058823529413,
+          0.1414141414141414
+        ]
+      },
+      {
+        "region_id": "a976a15a-aca1-5d40-b1b8-4fac457984c7",
+        "text": "n",
+        "kind": "text",
+        "bbox": [
+          0.5718954248366013,
+          0.12626262626262627,
+          0.5800653594771242,
+          0.1388888888888889
+        ]
+      },
+      {
+        "region_id": "446c2295-2b58-5109-8407-1c738b737196",
+        "text": "o",
+        "kind": "text",
+        "bbox": [
+          0.5816993464052288,
+          0.12626262626262627,
+          0.5898692810457516,
+          0.1388888888888889
+        ]
+      },
+      {
+        "region_id": "1e1aed69-7459-5236-adde-19ba25900e24",
+        "text": "t",
+        "kind": "text",
+        "bbox": [
+          0.5915032679738562,
+          0.12626262626262627,
+          0.5996732026143791,
+          0.1388888888888889
+        ]
+      },
+      {
+        "region_id": "df4b434b-bb06-5074-a63b-b39885ab079c",
+        "text": "e",
+        "kind": "text",
+        "bbox": [
+          0.6013071895424836,
+          0.12626262626262627,
+          0.6094771241830066,
+          0.1388888888888889
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "must_preserve_tokens": [
+      "X",
+      "Y",
+      "n",
+      "o",
+      "t",
+      "e"
+    ],
+    "must_not_share_unit": [
+      [
+        "b9c00e7b-0a77-5a5c-8adf-642bcc7c1c1e",
+        "20d8529e-ac7a-5375-babb-5590edd6ad48"
+      ],
+      [
+        "b9c00e7b-0a77-5a5c-8adf-642bcc7c1c1e",
+        "a976a15a-aca1-5d40-b1b8-4fac457984c7"
+      ],
+      [
+        "b9c00e7b-0a77-5a5c-8adf-642bcc7c1c1e",
+        "446c2295-2b58-5109-8407-1c738b737196"
+      ],
+      [
+        "b9c00e7b-0a77-5a5c-8adf-642bcc7c1c1e",
+        "1e1aed69-7459-5236-adde-19ba25900e24"
+      ],
+      [
+        "b9c00e7b-0a77-5a5c-8adf-642bcc7c1c1e",
+        "df4b434b-bb06-5074-a63b-b39885ab079c"
+      ],
+      [
+        "20d8529e-ac7a-5375-babb-5590edd6ad48",
+        "a976a15a-aca1-5d40-b1b8-4fac457984c7"
+      ],
+      [
+        "20d8529e-ac7a-5375-babb-5590edd6ad48",
+        "446c2295-2b58-5109-8407-1c738b737196"
+      ],
+      [
+        "20d8529e-ac7a-5375-babb-5590edd6ad48",
+        "1e1aed69-7459-5236-adde-19ba25900e24"
+      ],
+      [
+        "20d8529e-ac7a-5375-babb-5590edd6ad48",
+        "df4b434b-bb06-5074-a63b-b39885ab079c"
+      ]
+    ]
+  }
+}

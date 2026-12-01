@@ -1,0 +1,60 @@
+{
+  "name": "ligatures",
+  "description": "One multi-code-point fi token, one compatibility ligature ﬁ and one decomposed accented e token. Do not expand, compose, normalize, or split source tokens.",
+  "provenance": {
+    "origin": "original_handcrafted_geometry",
+    "review_status": "unreviewed",
+    "vendor_content": false
+  },
+  "page": {
+    "version_id": "a607841d-17aa-50f1-909c-cc396d768c5f",
+    "page_id": "fa477670-6f94-5eae-9afb-10e26b3d9bf8",
+    "extraction_run_id": "c1cc3e9a-ad20-5f69-8390-453cf119fa82",
+    "page_number": 1,
+    "width_pt": 612,
+    "height_pt": 792,
+    "regions": [
+      {
+        "region_id": "7801879b-eecc-5be3-8973-e7914536266c",
+        "text": "fi",
+        "kind": "text",
+        "bbox": [
+          0.09803921568627451,
+          0.09090909090909091,
+          0.11437908496732026,
+          0.10606060606060606
+        ]
+      },
+      {
+        "region_id": "3400ca78-a664-54cf-bbfb-87d51c360d25",
+        "text": "ﬁ",
+        "kind": "text",
+        "bbox": [
+          0.12745098039215685,
+          0.09090909090909091,
+          0.1437908496732026,
+          0.10606060606060606
+        ]
+      },
+      {
+        "region_id": "c2c459df-7870-5c62-9470-f150d40212d7",
+        "text": "é",
+        "kind": "text",
+        "bbox": [
+          0.1568627450980392,
+          0.09090909090909091,
+          0.17320261437908496,
+          0.10606060606060606
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "must_preserve_tokens": [
+      "fi",
+      "ﬁ",
+      "é"
+    ],
+    "must_not_share_unit": []
+  }
+}
