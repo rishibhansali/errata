@@ -76,6 +76,11 @@ Owner identity verified locally: `Rishi <rishi.jaguars@gmail.com>`; starting wor
 was clean on `rishibhansali/grouping-fixtures`. No subagents, service operations,
 production implementation, shared-file changes, push or PR were performed.
 
+Fixture/test implementation commit: `60ccc8bee213ea6d07256cbe4aa44b001c9f0155`
+(`test: add original adversarial grouping geometry fixtures`). A subsequent
+documentation-only commit records this identifier; integrate the branch tip so
+the report and fixtures travel together.
+
 Files changed (repo-relative):
 
 - `backend/tests/fixtures/grouping/plain_prose.json`
