@@ -106,6 +106,10 @@ tests here are original synthetic examples, not manufacturer benchmark evidence.
 
 ## Execution ledger
 
+Implementation and tests commit: `c53fb2f0b2abea8044f5878b9987a628af1ea737`.
+The following documentation-only commit records that immutable implementation
+reference; the worker completion message supplies the final branch tip.
+
 Pre-flight: Task 1 produces the shared dictionary contract consumed by Task 2
 fixtures and Task 3 integration; no interface conflict found. Only Task 1 is
 implemented here. The user prohibits shared-file edits and nested workers, so
