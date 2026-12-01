@@ -46,6 +46,15 @@ whitespace checks passed. No frontend/UI behavior changed.
 
 ## Established-connection stall smoke
 
+CI follow-up: push job `142373933129` failed the pre-existing frontend manual
+recovery test while the parallel PR job passed. The assertion waited for button
+existence, which is true while the request is still loading, then prematurely
+required it to be enabled. `Ingestion.test.tsx` now holds the request pending,
+checks the disabled state, explicitly rejects it and waits for the enabled state.
+No application code changed. All 96 frontend tests and the frontend build passed
+after this test correction. Backend implementation and its 130-test result are
+unchanged; remote CI reruns both suites on the final commit.
+
 The standalone experiment below was saved to `/tmp/errata-grouping-stall.py` and
 run with `backend/.venv/bin/python /tmp/errata-grouping-stall.py` from repository
 root. It targets only the explicit disposable Compose project/database, holds a
