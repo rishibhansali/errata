@@ -1,8 +1,8 @@
 # Grouping integration record
 
 November 30, 2026. This is a local unreviewed grouping primitive, not retrieval,
-table interpretation, a benchmark or completion of G2. Independent implementation
-review is pending; the recorded runtime checks do not replace that review.
+table interpretation, a benchmark or completion of G2. Independent engine and
+supplemental integration-test reviews passed with no actionable defects.
 
 ## Main-checkout verification
 
@@ -69,8 +69,16 @@ page, and performs no database writes. Full frontend checks require its document
 local Node/npm runtime and `npm ci`. The ordinary app remains separately configured
 on ports 8000/5173 with services 5432/6379.
 
-Remaining: independent whole-change review, corrections if found, PR publication
-and CI confirmation. Snapshot persistence, human review records, tokenizer chunking,
+Independent review covered the engine/CLI and fixtures, followed by the complete
+coordinator test/documentation diff at `50593a5`. Both spec and code-quality checks
+passed without actionable defects. The reviewer additionally ran 53 targeted
+tests, all ten fixtures and 200 seeded preservation/identity probes. Its real-DB
+assessment used coordinator evidence rather than repeating service operations.
+This is agent code review, not human review of extracted evidence.
+
+[PR #4](https://github.com/rishibhansali/errata/pull/4) is stacked on PR #3;
+remote CI confirmation remains pending at this record. Snapshot persistence,
+human review records, tokenizer chunking,
 models, tables and retrieval remain later work. Learning exercise: trace `−5 µA`
 through the numerical fixture and verify that inserted spaces have no source IDs.
 
